@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChequeFlow — PD Cheque & Cash Finance Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Business Selection Launcher (Shown First) -->
+  <div class="business-launcher" id="businessLauncher">
+    <div class="launcher-inner">
+      <div class="launcher-header">
+        <div class="brand-logo" style="width:46px;height:46px;">
+          <svg viewBox="0 0 40 40" width="44" height="44">
+            <defs>
+              <linearGradient id="cfRingGradHub" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#8ab6d2"/>
+                <stop offset="55%" stop-color="#669bbc"/>
+                <stop offset="100%" stop-color="#497a99"/>
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="15" fill="none" stroke="url(#cfRingGradHub)" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="78 16"/>
+            <circle cx="20" cy="20" r="9.5" fill="none" stroke="#c3d9e8" stroke-width="2.4" stroke-dasharray="42 18"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="launcher-title" id="launcherBusinessName">ChequeFlow Finance</h1>
+          <p class="launcher-sub" data-si="ඔබට විවෘත කිරීමට අවශ්‍ය ව්‍යාපාරය තෝරන්න">Choose which business workspace you want to open</p>
+        </div>
+      </div>
+
+      <div class="launcher-cards" id="launcherCards">
+        <div class="launcher-card launcher-card-cheques" id="btnPickCheques">
+          <div class="launcher-card-top">
+            <div class="launcher-icon">🧾</div>
+            <span class="launcher-arrow" data-si="විවෘත කරන්න →">Open Workspace →</span>
+          </div>
+          <h2 data-si="PD චෙක්පත් ව්‍යාපාරය">PD Cheques Finance</h2>
+          <p data-si="PD චෙක්පත් මුදල් අත්තිකාරම්, බැංකු තැන්පතු දැනුම්දීම්, හෙට/ලබන සතියේ කාලසටහන්, Hold සහ ආපසු හැරුණු චෙක්පත් අයකරගැනීම්.">Post-dated cheque cash advances, bank deposit reminders, tomorrow/next-week schedules, holds &amp; returned cheque recovery.</p>
+          <div class="launcher-stats" id="hubChequesStats">Loading summary...</div>
+        </div>
+
+        <div class="launcher-card launcher-card-seettu" id="btnPickSeettu">
+          <div class="launcher-card-top">
+            <div class="launcher-icon">🪙</div>
+            <span class="launcher-arrow" data-si="විවෘත කරන්න →">Open Workspace →</span>
+          </div>
+          <h2 data-si="වෙන්දේසි සීට්ටු ව්‍යාපාරය">Bidding Seettuwa</h2>
+          <p data-si="50,000 · 75,000 · 150,000 · 250,000 වාරික වෙන්දේසි සීට්ටු, පළමු වටය හිමිකරුට, 2 වන වටයෙන් වෙන්දේසි සහ සාමාජික ගෙවීම්.">50,000 · 75,000 · 150,000 · 250,000 Bidding Seettuwa groups, Round 1 owner turn, auction rounds, member rentals &amp; payout tracking.</p>
+          <div class="launcher-stats" id="hubSeettuStats">Loading summary...</div>
+        </div>
+      </div>
+
+      <div class="launcher-footer">
+        <span class="today-pill" id="hubTodayDate"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnHubCustomers" data-si="👥 ගනුදෙනුකරුවන්">👥 Shared Customers</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnHubSettings" data-si="⚙ සැකසුම් සහ උපස්ථ">⚙ Settings &amp; Backup</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnHubLang">🌐 සිංහල</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36">
+            <defs>
+              <linearGradient id="cfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="55%" stop-color="#e3f0f8"/>
+                <stop offset="100%" stop-color="#cbe2f0"/>
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="15" fill="none" stroke="url(#cfRingGrad)" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="78 16"/>
+            <circle cx="20" cy="20" r="9.5" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2.4" stroke-dasharray="42 18"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name" id="sidebarBusinessName">CHEQUEFLOW</div>
+          <div class="brand-sub" id="sidebarBizLabel">PD Cheques</div>
+        </div>
+      </div>
+
+      <div class="sidebar-action-wrap">
+        <button type="button" class="btn btn-primary sidebar-cta-btn" id="btnNewChequeSidebar" data-biz="cheques" data-si="+ නව චෙක්පත">+ New Cheque</button>
+        <button type="button" class="btn btn-primary sidebar-cta-btn hidden" id="btnNewSeettuSidebar" data-biz="seettu" data-si="+ නව වෙන්දේසි සීට්ටුව">+ New Bidding Seettuwa</button>
+      </div>
+
+      <nav class="nav-list">
+        <!-- PD Cheque Navigation -->
+        <button class="nav-item active" data-view="dashboard" data-biz="cheques">
+          <span class="nav-icon">⊞</span>
+          <span class="nav-label" data-si="මුල් පුවරුව">Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="cheques" data-biz="cheques">
+          <span class="nav-icon">🧾</span>
+          <span class="nav-label" data-si="චෙක්පත් සහ තැන්පතු">Cheques &amp; Deposits</span>
+          <span class="nav-badge badge-amber hidden" id="navDueBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="returns" data-biz="cheques">
+          <span class="nav-icon">↺</span>
+          <span class="nav-label" data-si="ආපසු හැරුණු චෙක්පත්">Returned &amp; Recovery</span>
+          <span class="nav-badge badge-red hidden" id="navReturnBadge">0</span>
+        </button>
+
+        <!-- Seettu Navigation -->
+        <button class="nav-item hidden" data-view="seettu-groups" data-biz="seettu">
+          <span class="nav-icon">🪙</span>
+          <span class="nav-label" data-si="සීට්ටු කණ්ඩායම්">Seettu Groups</span>
+          <span class="nav-badge badge-amber hidden" id="navSeettuBadge">0</span>
+        </button>
+
+        <!-- Shared -->
+        <button class="nav-item" data-view="customers" data-biz="both">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label" data-si="ගනුදෙනුකරුවන්">Customers</span>
+          <span class="nav-badge badge-slate" id="navCustomerBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item switch-biz-btn" id="btnSwitchBusiness">
+          <span class="nav-icon">⇄</span>
+          <span class="nav-label" data-si="ව්‍යාපාරය මාරු කරන්න">Switch Business</span>
+        </button>
+        <button class="nav-item" data-view="settings" data-biz="both">
+          <span class="nav-icon">⚙</span>
+          <span class="nav-label" data-si="සැකසුම් සහ උපස්ථ">Settings &amp; Backup</span>
+        </button>
+        <button class="nav-item" id="btnTestPopupSidebar">
+          <span class="nav-icon">🔔</span>
+          <span class="nav-label" data-si="තැන්පතු දැනුම්දීම">Test Deposit Alert</span>
+        </button>
+        <div class="status-pill" id="syncStatusPill">
+          <span class="status-dot"></span>
+          <span id="syncStatusText">Local DB Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <div class="topbar-utility">
+        <div class="alert-banner hidden" id="urgentDepositBanner">
+          <div class="alert-banner-content">
+            <span class="alert-icon">⏰</span>
+            <div id="urgentBannerText"></div>
+          </div>
+          <div class="alert-banner-actions">
+            <button class="btn btn-sm btn-warning" id="btnViewDueBanner" data-si="බැංකු ගත කරන්න">View &amp; Deposit Now</button>
+          </div>
+        </div>
+
+        <div class="search-box topbar-search" id="topbarSearchBox">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="globalSearchInput" placeholder="Search cheque #, customer, bank..." data-si-ph="චෙක් අංකය, නම, බැංකුව සොයන්න..." />
+        </div>
+
+        <div class="topbar-utility-right">
+          <span class="today-pill" id="todayDateLabel"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnLangToggle" title="Switch English / සිංහල">🌐 සිංහල</button>
+          <button type="button" class="icon-bell-btn" id="btnTopBell" title="View Due Deposits &amp; Alerts">
+            <span>🔔</span>
+            <span class="bell-dot hidden" id="topBellDot"></span>
+          </button>
+        </div>
+      </div>
+
+      <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+
+      <main class="content-area" id="mainContent">
+        <!-- View: Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <!-- Pastel Animated Highlight Slideshow (Top) -->
+          <div class="hero-slider" id="heroSlider">
+            <div class="slider-track" id="sliderTrack"></div>
+            <button type="button" class="slider-arrow slider-prev" id="sliderPrev" aria-label="Previous slide">‹</button>
+            <button type="button" class="slider-arrow slider-next" id="sliderNext" aria-label="Next slide">›</button>
+            <div class="slider-controls">
+              <div class="slider-dots" id="sliderDots"></div>
+              <div class="slider-progress-wrap"><div class="slider-progress-bar" id="sliderProgressBar"></div></div>
+            </div>
+          </div>
+
+          <!-- 4 Fincheck Pastel Gradient KPI Cards -->
+          <div class="kpi-grid mt-16" id="dashboardKpis"></div>
+
+          <!-- Bento Row: Left (Tomorrow/Next Week + Deposit Queue) | Right (Portfolio Activity + Recovery Goals) -->
+          <div class="bento-grid mt-16">
+            <div class="bento-col">
+              <div class="upcoming-cards-pair" id="upcomingDepositCards"></div>
+
+              <div class="card fin-card">
+                <div class="card-header fin-card-header" style="flex-wrap:wrap;">
+                  <div>
+                    <h2 class="card-title" data-si="තැන්පතු පෝලිම (Deposit Queue)">Deposit Queue</h2>
+                    <p class="card-sub" data-si="අද, හෙට, මේ සතිය සහ ලබන සතිය අනුව පෙරන්න">Filter by Today, Tomorrow, This Week &amp; Next Week</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <select id="dashQueueFilterSelect" class="fin-select">
+                      <option value="upcoming14">Upcoming (14 days)</option>
+                      <option value="due">Due Today &amp; Overdue</option>
+                      <option value="tomorrow">Tomorrow Only</option>
+                      <option value="thisWeek">This Week (0–7d)</option>
+                      <option value="nextWeek">Next Week (8–14d)</option>
+                    </select>
+                    <button class="btn btn-ghost btn-sm" id="btnDashViewAllCheques" data-si="සියල්ල →">All →</button>
+                  </div>
+                </div>
+                <div class="card-body" id="dashDepositQueue"></div>
+              </div>
+            </div>
+
+            <div class="bento-col">
+              <div class="card fin-card">
+                <div class="card-header fin-card-header">
+                  <h2 class="card-title" data-si="චෙක්පත් සාරාංශය">Portfolio Activity</h2>
+                  <span class="fin-pill-muted" data-si="සියලු චෙක්පත්">All cheques</span>
+                </div>
+                <div class="card-body" id="activityDonutWrap"></div>
+              </div>
+
+              <div class="card fin-card">
+                <div class="card-header fin-card-header">
+                  <div>
+                    <h2 class="card-title" data-si="ආපසු චෙක්පත් අයකරගැනීම">Recovery Goals (Returned)</h2>
+                    <p class="card-sub" data-si="ආපසු හැරුණු චෙක්පත් එකතු කිරීමේ ප්‍රගතිය">Bounced cheque collection progress</p>
+                  </div>
+                  <button class="btn btn-primary btn-sm" id="btnDashViewAllReturns" data-si="අයකරගැනීම්">Recovery Center</button>
+                </div>
+                <div class="card-body" id="dashReturnedList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card fin-card mt-16">
+            <div class="card-header fin-card-header">
+              <div>
+                <h2 class="card-title" data-si="මෑත චෙක්පත් ගනුදෙනු">Recent Cheque Transactions</h2>
+                <p class="card-sub" data-si="තැන්පත් දිනය සහ පැරණි ආපසු දිනය සමඟ">Latest deals with Deposit Date &amp; Old Returned Date</p>
+              </div>
+            </div>
+            <div class="card-body" id="dashRecentDeals"></div>
+          </div>
+        </section>
+
+        <!-- View: Cheques & Deposits -->
+        <section class="view" id="view-cheques">
+          <div class="toolbar">
+            <div class="filter-tabs" id="chequeStatusTabs">
+              <button class="tab-btn active" data-filter="all" data-si="සියල්ල">All</button>
+              <button class="tab-btn" data-filter="due" data-si="නියමිත / ප්‍රමාද">Due &amp; Overdue</button>
+              <button class="tab-btn" data-filter="tomorrow" data-si="හෙට">Tomorrow</button>
+              <button class="tab-btn" data-filter="thisWeek" data-si="මේ සතිය">This Week (7d)</button>
+              <button class="tab-btn" data-filter="nextWeek" data-si="ලබන සතිය">Next Week (8–14d)</button>
+              <button class="tab-btn" data-filter="holding" data-si="අතේ ඇති">In Hand</button>
+              <button class="tab-btn" data-filter="held" data-si="රඳවාගත් (Hold)">Hold Cheq</button>
+              <button class="tab-btn" data-filter="deposited" data-si="තැන්පත් කළ">Deposited</button>
+              <button class="tab-btn" data-filter="cleared" data-si="නිෂ්කාශිත">Cleared</button>
+              <button class="tab-btn" data-filter="returned" data-si="ආපසු හැරුණු">Returned</button>
+            </div>
+            <div class="toolbar-controls">
+              <select id="chequeSortSelect" class="select-input">
+                <option value="chequeDateAsc">Sort: Deposit Date (Earliest)</option>
+                <option value="chequeDateDesc">Sort: Deposit Date (Latest)</option>
+                <option value="createdDesc">Sort: Recently Added</option>
+                <option value="amountDesc">Sort: Highest Amount</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap" id="chequesTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- View: Cheque Details Page -->
+        <section class="view" id="view-cheque-detail">
+          <div id="chequeDetailWrap"></div>
+        </section>
+
+        <!-- View: KPI Full Details Page -->
+        <section class="view" id="view-kpi-detail">
+          <div id="kpiDetailWrap"></div>
+        </section>
+
+        <!-- View: Returned & Recovery -->
+        <section class="view" id="view-returns">
+          <div class="kpi-grid" id="returnsKpis"></div>
+          <div class="toolbar mt-16">
+            <div class="filter-tabs" id="returnFilterTabs">
+              <button class="tab-btn active" data-filter="unpaid">Unpaid Balance</button>
+              <button class="tab-btn" data-filter="settled">Fully Settled</button>
+              <button class="tab-btn" data-filter="all">All Returned</button>
+            </div>
+          </div>
+          <div id="returnsListWrap"></div>
+        </section>
+
+        <!-- View: Seettu Groups -->
+        <section class="view" id="view-seettu-groups">
+          <div class="toolbar">
+            <div class="filter-tabs" id="seettuFilterTabs">
+              <button class="tab-btn active" data-filter="all" data-si="සියලු කණ්ඩායම්">All Groups</button>
+              <button class="tab-btn" data-filter="active" data-si="ක්‍රියාකාරී">Active</button>
+              <button class="tab-btn" data-filter="due" data-si="ගෙවීම් ඇති">Has Due Payments</button>
+              <button class="tab-btn" data-filter="completed" data-si="අවසන් කළ">Completed</button>
+            </div>
+            <div class="toolbar-controls">
+              <button class="btn btn-primary" id="btnAddSeettuGroup" data-si="+ නව වෙන්දේසි සීට්ටුව">+ New Bidding Seettuwa</button>
+            </div>
+          </div>
+          <div id="seettuGroupsWrap"></div>
+        </section>
+
+        <!-- View: Seettu Group Workspace -->
+        <section class="view" id="view-seettu-detail">
+          <div id="seettuDetailWrap"></div>
+        </section>
+
+        <!-- View: Customers -->
+        <section class="view" id="view-customers">
+          <div class="toolbar">
+            <div class="filter-tabs" id="customerRiskTabs">
+              <button class="tab-btn active" data-risk="all">All Customers</button>
+              <button class="tab-btn" data-risk="trusted">Trusted</button>
+              <button class="tab-btn" data-risk="watch">Watch</button>
+              <button class="tab-btn" data-risk="high">High Risk</button>
+              <button class="tab-btn" data-risk="blacklisted">Blacklisted</button>
+            </div>
+            <div class="toolbar-controls">
+              <button class="btn btn-primary" id="btnAddCustomerTop">+ Add Customer</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap" id="customersTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- View: Reminders & Settings -->
+        <section class="view" id="view-settings">
+          <div class="settings-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Windows Daily Deposit Reminders</h2>
+                  <p class="card-sub">Popup alert on Windows every morning &amp; logon when cheques are due</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="chkWindowsReminder" />
+                    <span>Enable Daily Windows Popup Reminder (9:00 AM &amp; Windows Logon)</span>
+                  </label>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="inputReminderTime">Daily Alert Time</label>
+                    <input type="time" id="inputReminderTime" value="09:00" />
+                  </div>
+                  <div class="form-group align-end">
+                    <button class="btn btn-primary" id="btnSaveReminderTask">Save Windows Schedule</button>
+                  </div>
+                </div>
+                <div class="divider"></div>
+                <div class="btn-row">
+                  <button class="btn btn-outline" id="btnTestWindowsAlert">🔔 Trigger Windows Popup Now</button>
+                  <button class="btn btn-outline" id="btnEnableBrowserNotify">🌐 Enable Browser Notifications</button>
+                </div>
+                <p class="help-text mt-8" id="reminderTaskStatus">Checking Windows scheduled reminder status...</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Business &amp; Rate Settings</h2>
+                  <p class="card-sub">Default discount rate and printable receipt header</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label for="inputBusinessName">Business Name</label>
+                  <input type="text" id="inputBusinessName" placeholder="e.g. Lanka PD Finance" />
+                </div>
+                <div class="form-group">
+                  <label for="inputDefaultRate">Default Monthly Discount Rate (%)</label>
+                  <input type="number" id="inputDefaultRate" step="0.1" min="0" max="50" />
+                </div>
+                <button class="btn btn-primary" id="btnSaveBusinessSettings">Save Settings</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Data Backup &amp; Export</h2>
+                  <p class="card-sub">Auto-saved locally to <code>data/db.json</code> with daily snapshots</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="btn-row">
+                  <button class="btn btn-outline" id="btnExportJson">⬇ Export JSON Backup</button>
+                  <button class="btn btn-outline" id="btnExportChequesCsv">📄 Export Cheques CSV</button>
+                  <button class="btn btn-outline" id="btnExportCustomersCsv">📄 Export Customers CSV</button>
+                </div>
+                <div class="btn-row mt-12">
+                  <label class="btn btn-outline file-btn">
+                    ⬆ Restore JSON Backup
+                    <input type="file" id="inputImportJson" accept=".json" hidden />
+                  </label>
+                  <button class="btn btn-outline" id="btnLoadSampleData">✨ Load Sample Demo Data</button>
+                  <button class="btn btn-danger-outline" id="btnClearAllData">🗑 Reset All Data</button>
+                </div>
+                <div class="mt-16">
+                  <div class="sub-label">Recent Daily Auto-Backups</div>
+                  <div id="backupFilesList" class="backup-list">Loading...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Modal: New / Edit Cheque Deal -->
+  <div class="modal-backdrop hidden" id="modalCheque">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="modalChequeTitle">New PD Cheque Deal</h3>
+        <button class="modal-close" data-close="modalCheque">&times;</button>
+      </div>
+      <form id="formCheque">
+        <input type="hidden" id="chequeEditId" />
+        <div class="modal-body">
+          <!-- Customer Selection -->
+          <div class="section-box">
+            <div class="section-box-header">
+              <span class="section-title">1. Customer</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnToggleQuickCustomer">+ New Customer</button>
+            </div>
+
+            <div id="selectCustomerBlock">
+              <div class="form-group">
+                <label for="chequeCustomerSelect">Select Customer *</label>
+                <select id="chequeCustomerSelect" required></select>
+              </div>
+              <div class="customer-warning hidden" id="chequeCustomerRiskWarning"></div>
+            </div>
+
+            <div id="quickCustomerBlock" class="hidden">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="qcName">Customer Full Name *</label>
+                  <input type="text" id="qcName" placeholder="e.g. Kamal Perera" />
+                </div>
+                <div class="form-group">
+                  <label for="qcPhone">Mobile / WhatsApp *</label>
+                  <input type="text" id="qcPhone" placeholder="e.g. 077 123 4567" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="qcNic">NIC Number</label>
+                  <input type="text" id="qcNic" placeholder="Optional" />
+                </div>
+                <div class="form-group">
+                  <label for="qcBusiness">Shop / Business Name</label>
+                  <input type="text" id="qcBusiness" placeholder="Optional" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cheque Details -->
+          <div class="section-box mt-12">
+            <div class="section-title mb-8">2. Cheque Details</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="chequeNumber">Cheque Number *</label>
+                <input type="text" id="chequeNumber" required placeholder="e.g. 123456" />
+              </div>
+              <div class="form-group">
+                <label for="chequeBank">Bank *</label>
+                <select id="chequeBank" required>
+                  <option value="">Select Bank...</option>
+                  <option value="Commercial Bank">Commercial Bank</option>
+                  <option value="Sampath Bank">Sampath Bank</option>
+                  <option value="Hatton National Bank (HNB)">Hatton National Bank (HNB)</option>
+                  <option value="Bank of Ceylon (BOC)">Bank of Ceylon (BOC)</option>
+                  <option value="People's Bank">People's Bank</option>
+                  <option value="Nations Trust Bank">Nations Trust Bank</option>
+                  <option value="NDB Bank">NDB Bank</option>
+                  <option value="Seylan Bank">Seylan Bank</option>
+                  <option value="DFCC Bank">DFCC Bank</option>
+                  <option value="Pan Asia Bank">Pan Asia Bank</option>
+                  <option value="Union Bank">Union Bank</option>
+                  <option value="Cargills Bank">Cargills Bank</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="chequeBranch">Branch</label>
+                <input type="text" id="chequeBranch" placeholder="e.g. Pettah" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="chequeDealDate">Cash Given Date *</label>
+                <input type="date" id="chequeDealDate" required />
+              </div>
+              <div class="form-group">
+                <label for="chequeDate">Cheque Date (Deposit Date) *</label>
+                <input type="date" id="chequeDate" required />
+              </div>
+              <div class="form-group">
+                <label>Cheque Holding Period</label>
+                <div class="readonly-pill" id="chequeDaysDisplay">0 days</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amount & Monthly Rate (Daily Basis) -->
+          <div class="section-box mt-12">
+            <div class="section-box-header">
+              <span class="section-title">3. Amount &amp; Monthly Interest Rate</span>
+              <div class="mode-pills" id="discountModePills">
+                <button type="button" class="mode-pill" data-mode="flat3">3% / mo</button>
+                <button type="button" class="mode-pill" data-mode="flat4">4% / mo</button>
+                <button type="button" class="mode-pill active" data-mode="customPct">Custom %</button>
+                <button type="button" class="mode-pill" data-mode="manualCash">Manual Cash</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="chequeAmount">Cheque Face Value (Rs.) *</label>
+                <input type="number" id="chequeAmount" required min="1" step="0.01" placeholder="100000" />
+              </div>
+              <div class="form-group">
+                <label for="chequeRatePercent">Monthly Rate (% / 30d) *</label>
+                <input type="number" id="chequeRatePercent" required step="0.01" min="0" max="100" placeholder="e.g. 3 (daily pro-rata)" />
+              </div>
+              <div class="form-group">
+                <label for="chequeCashGiven">Cash Paid to Customer (Rs.) *</label>
+                <input type="number" id="chequeCashGiven" required min="0" step="0.01" />
+              </div>
+            </div>
+
+            <div class="calc-summary">
+              <div class="calc-item">
+                <span>Cheque Amount</span>
+                <strong id="calcFaceVal">Rs. 0.00</strong>
+              </div>
+              <div class="calc-item">
+                <span>Your Profit / Fee (Daily Basis)</span>
+                <strong class="text-green" id="calcFeeVal">Rs. 0.00</strong>
+                <small class="calc-sub" id="calcFeeBreakdown">Monthly % ÷ 30 × holding days</small>
+              </div>
+              <div class="calc-item calc-highlight">
+                <span>Cash Handed Over Now</span>
+                <strong id="calcCashVal">Rs. 0.00</strong>
+              </div>
+            </div>
+
+            <div class="form-group mt-12">
+              <label for="chequeNotes">Notes / Guarantor / Reference</label>
+              <input type="text" id="chequeNotes" placeholder="Optional notes about security or deal terms..." />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalCheque">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveCheque">Save Cheque Deal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Deposit to Bank -->
+  <div class="modal-backdrop hidden" id="modalDeposit">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Mark Cheque Deposited</h3>
+        <button class="modal-close" data-close="modalDeposit">&times;</button>
+      </div>
+      <form id="formDeposit">
+        <input type="hidden" id="depositChequeId" />
+        <div class="modal-body">
+          <div class="info-box" id="depositChequeSummary"></div>
+          <div class="form-group mt-12">
+            <label for="depositDate">Deposit Date *</label>
+            <input type="date" id="depositDate" required />
+          </div>
+          <div class="form-group">
+            <label for="depositBankAccount">Deposited To (Your Bank / Account)</label>
+            <input type="text" id="depositBankAccount" placeholder="e.g. Commercial Bank Main A/C" />
+          </div>
+          <div class="form-group">
+            <label for="depositSlipNo">Slip / Reference Note</label>
+            <input type="text" id="depositSlipNo" placeholder="Optional deposit slip ref" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalDeposit">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Deposited</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Client Request Hold / Reschedule Deposit -->
+  <div class="modal-backdrop hidden" id="modalHold">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Client Request Hold (New Date)</h3>
+        <button class="modal-close" data-close="modalHold">&times;</button>
+      </div>
+      <form id="formHold">
+        <input type="hidden" id="holdChequeId" />
+        <div class="modal-body">
+          <div class="info-box" id="holdChequeSummary"></div>
+          <div class="form-group mt-12">
+            <label for="holdNewDate">New Requested Deposit Date *</label>
+            <input type="date" id="holdNewDate" required />
+          </div>
+          <div class="form-group">
+            <label for="holdExtraFee">Extra Hold Fee / Interest (Rs.)</label>
+            <input type="number" id="holdExtraFee" min="0" step="0.01" value="0" />
+            <div class="text-muted" id="holdDailyHint" style="font-size:12px;margin-top:5px;"></div>
+          </div>
+          <div class="form-group">
+            <label for="holdReason">Client Request Note / Reason</label>
+            <input type="text" id="holdReason" placeholder="e.g. Client asked to hold 5 more days" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalHold">Cancel</button>
+          <button type="submit" class="btn btn-warning">Save Hold &amp; New Date</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Mark Cheque Returned / Bounced -->
+  <div class="modal-backdrop hidden" id="modalReturn">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Mark Cheque Returned / Bounced</h3>
+        <button class="modal-close" data-close="modalReturn">&times;</button>
+      </div>
+      <form id="formReturn">
+        <input type="hidden" id="returnChequeId" />
+        <div class="modal-body">
+          <div class="info-box info-danger" id="returnChequeSummary"></div>
+          <div class="form-group mt-12">
+            <label for="returnDate">Return Date *</label>
+            <input type="date" id="returnDate" required />
+          </div>
+          <div class="form-group">
+            <label for="returnReason">Return Reason *</label>
+            <select id="returnReason" required>
+              <option value="Insufficient Funds (RD)">Insufficient Funds (RD)</option>
+              <option value="Refer to Drawer">Refer to Drawer</option>
+              <option value="Payment Stopped by Drawer">Payment Stopped by Drawer</option>
+              <option value="Effects Not Cleared">Effects Not Cleared</option>
+              <option value="Drawer Signature Differs">Drawer Signature Differs</option>
+              <option value="Account Closed">Account Closed</option>
+              <option value="Technical / Irregularity">Technical / Irregularity</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="returnCharge">Bank Return / Penalty Charge (Rs.)</label>
+            <input type="number" id="returnCharge" min="0" step="0.01" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="returnNotes">Notes</label>
+            <input type="text" id="returnNotes" placeholder="Customer promise date or call notes..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalReturn">Cancel</button>
+          <button type="submit" class="btn btn-danger">Mark as Returned</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Record Recovery Payment -->
+  <div class="modal-backdrop hidden" id="modalRecovery">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Record Recovery Payment</h3>
+        <button class="modal-close" data-close="modalRecovery">&times;</button>
+      </div>
+      <form id="formRecovery">
+        <input type="hidden" id="recoveryChequeId" />
+        <div class="modal-body">
+          <div class="info-box" id="recoveryChequeSummary"></div>
+          <div class="form-group mt-12">
+            <label for="recoveryDate">Payment Date *</label>
+            <input type="date" id="recoveryDate" required />
+          </div>
+          <div class="form-group">
+            <div class="label-row">
+              <label for="recoveryAmount">Amount Collected (Rs.) *</label>
+              <button type="button" class="link-btn" id="btnFillFullRecovery">Fill Full Balance</button>
+            </div>
+            <input type="number" id="recoveryAmount" required min="1" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label for="recoveryMethod">Payment Method *</label>
+            <select id="recoveryMethod">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Replacement Cheque">Replacement Cheque</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="recoveryNotes">Notes / Reference</label>
+            <input type="text" id="recoveryNotes" placeholder="Receipt # or replacement cheque #" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalRecovery">Cancel</button>
+          <button type="submit" class="btn btn-success">Save Recovery</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Customer -->
+  <div class="modal-backdrop hidden" id="modalCustomer">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="modalCustomerTitle">Add Customer</h3>
+        <button class="modal-close" data-close="modalCustomer">&times;</button>
+      </div>
+      <form id="formCustomer">
+        <input type="hidden" id="customerEditId" />
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="custName">Full Name *</label>
+            <input type="text" id="custName" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="custPhone">Phone / WhatsApp *</label>
+              <input type="text" id="custPhone" required />
+            </div>
+            <div class="form-group">
+              <label for="custNic">NIC</label>
+              <input type="text" id="custNic" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="custBusiness">Business / Shop Name</label>
+            <input type="text" id="custBusiness" />
+          </div>
+          <div class="form-group">
+            <label for="custAddress">Address</label>
+            <input type="text" id="custAddress" />
+          </div>
+          <div class="form-group">
+            <label for="custNotes">Notes</label>
+            <input type="text" id="custNotes" />
+          </div>
+          <div class="form-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="custBlacklisted" />
+              <span class="text-red">Blacklist Customer (Block/Warn on new cheques)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalCustomer">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Customer Profile & Risk Drawer -->
+  <div class="modal-backdrop hidden" id="modalCustomerProfile">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="profileCustomerTitle">Customer Profile</h3>
+        <button class="modal-close" data-close="modalCustomerProfile">&times;</button>
+      </div>
+      <div class="modal-body" id="profileCustomerBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="modalCustomerProfile">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Printable Deal Receipt -->
+  <div class="modal-backdrop hidden" id="modalReceipt">
+    <div class="modal modal-sm">
+      <div class="modal-header no-print">
+        <h3>Deal Receipt</h3>
+        <button class="modal-close" data-close="modalReceipt">&times;</button>
+      </div>
+      <div class="modal-body" id="receiptContent"></div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-ghost" data-close="modalReceipt">Close</button>
+        <button type="button" class="btn btn-primary" id="btnPrintReceipt">🖨 Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Seettu Group -->
+  <div class="modal-backdrop hidden" id="modalSeettuGroup">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="modalSeettuGroupTitle">New Bidding Seettuwa</h3>
+        <button class="modal-close" data-close="modalSeettuGroup">&times;</button>
+      </div>
+      <form id="formSeettuGroup">
+        <input type="hidden" id="seettuGroupEditId" />
+        <div class="modal-body">
+          <div class="section-box mb-8">
+            <div class="section-box-header">
+              <span class="section-title">Rental Tier (Rs. / Member)</span>
+              <div class="mode-pills" id="sgPotPresetPills">
+                <button type="button" class="mode-pill active" data-pot="50000">50,000</button>
+                <button type="button" class="mode-pill" data-pot="75000">75,000</button>
+                <button type="button" class="mode-pill" data-pot="150000">150,000</button>
+                <button type="button" class="mode-pill" data-pot="250000">250,000</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sgName">Seettuwa Name *</label>
+                <input type="text" id="sgName" required placeholder="e.g. Rs. 50,000 Bidding Seettuwa" />
+              </div>
+              <div class="form-group">
+                <label for="sgStartDate">Round 1 Start Date *</label>
+                <input type="date" id="sgStartDate" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sgMemberCount">Number of Members / Rounds *</label>
+                <input type="number" id="sgMemberCount" required min="2" max="50" value="10" />
+              </div>
+              <div class="form-group">
+                <label for="sgInstallment">Rental per Member (Rs.) *</label>
+                <input type="number" id="sgInstallment" required min="100" step="50" value="50000" />
+              </div>
+            </div>
+          </div>
+          <div class="calc-summary" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="calc-item"><span>Type</span><strong>Bidding Seettuwa</strong></div>
+            <div class="calc-item calc-highlight"><span>Full Amount (Rental × Members)</span><strong id="sgCalcPot">Rs. 500,000.00</strong></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalSeettuGroup">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bidding Seettuwa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Assign / Edit Seettu Member Slot -->
+  <div class="modal-backdrop hidden" id="modalSeettuMember">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="modalSeettuMemberTitle">Assign Member Slot</h3>
+        <button class="modal-close" data-close="modalSeettuMember">&times;</button>
+      </div>
+      <form id="formSeettuMember">
+        <input type="hidden" id="smGroupId" />
+        <input type="hidden" id="smSlotNo" />
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="smCustomerSelect">Select Customer *</label>
+            <select id="smCustomerSelect" required></select>
+          </div>
+          <div class="customer-warning hidden" id="smCustomerWarning"></div>
+          <div class="form-group">
+            <label for="smTurnNo">Turn / Draw Number (1 to N)</label>
+            <input type="number" id="smTurnNo" min="1" max="50" required />
+          </div>
+          <div class="form-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="smIsOrganizer" />
+              <span>Organizer's Own Slot</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="smSecurityCheque" />
+              <span>PD Security Cheque Held</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label for="smNote">Member Slot Note / Cheque #</label>
+            <input type="text" id="smNote" placeholder="e.g. Security cheque #551099 held" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalSeettuMember">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Collect Seettu Installment -->
+  <div class="modal-backdrop hidden" id="modalSeettuPayment">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Record Seettu Collection</h3>
+        <button class="modal-close" data-close="modalSeettuPayment">&times;</button>
+      </div>
+      <form id="formSeettuPayment">
+        <input type="hidden" id="spGroupId" />
+        <input type="hidden" id="spRoundNo" />
+        <input type="hidden" id="spSlotNo" />
+        <div class="modal-body">
+          <div class="info-box" id="spSummary"></div>
+          <div class="form-group mt-12">
+            <label for="spDate">Collection Date *</label>
+            <input type="date" id="spDate" required />
+          </div>
+          <div class="form-group">
+            <div class="label-row">
+              <label for="spAmount">Amount Collected (Rs.) *</label>
+              <button type="button" class="link-btn" id="btnFillFullSeettuPay">Fill Full Balance</button>
+            </div>
+            <input type="number" id="spAmount" required min="1" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label for="spMethod">Payment Method</label>
+            <select id="spMethod">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="PD Cheque">PD Cheque</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="spNote">Note</label>
+            <input type="text" id="spNote" placeholder="Optional note..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalSeettuPayment">Cancel</button>
+          <button type="submit" class="btn btn-success">Save Collection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Set Seettu Round Winner & Payout -->
+  <div class="modal-backdrop hidden" id="modalSeettuWinner">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Round Winner &amp; Auction</h3>
+        <button class="modal-close" data-close="modalSeettuWinner">&times;</button>
+      </div>
+      <form id="formSeettuWinner">
+        <input type="hidden" id="swGroupId" />
+        <input type="hidden" id="swRoundNo" />
+        <div class="modal-body">
+          <div class="info-box" id="swSummary"></div>
+          <div class="form-group mt-12">
+            <label for="swWinnerSlot">Winner Member *</label>
+            <select id="swWinnerSlot" required></select>
+          </div>
+          <div class="form-group">
+            <label for="swAuctionAmount">Auction Amount / Bid (Rs.) * <span class="text-muted">(0 for Round 1 Owner)</span></label>
+            <input type="number" id="swAuctionAmount" min="0" step="0.01" required placeholder="e.g. 65000" />
+          </div>
+          <div class="info-box" style="background:#ecfdf5;border-color:#a7f3d0;display:flex;flex-direction:column;gap:4px;">
+            <div>Full Seettuwa Amount: <strong id="swFullPotDisplay">Rs. 0.00</strong></div>
+            <div>Winner Payout (Full − Auction): <strong class="text-green" id="swNetPayoutDisplay">Rs. 0.00</strong></div>
+            <div>Paying Members' Warikaya / Rental: <strong class="text-green" id="swRentalDisplay">Rs. 0.00</strong></div>
+          </div>
+          <div class="form-group mt-12">
+            <label for="swPayoutDate">Payout Date</label>
+            <input type="date" id="swPayoutDate" />
+          </div>
+          <div class="form-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="swPaid" />
+              <span>Mark Winner Paid Now</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalSeettuWinner">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Winner &amp; Auction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- WhatsApp Seettu Share Modal -->
+  <div id="modalSeettuWa" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modalSeettuWa"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="modalSeettuWaTitle">WhatsApp Round Details</h3>
+        <button class="modal-close" data-close="modalSeettuWa">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="wa-modal-section">
+          <div class="wa-section-head">
+            <label for="waGroupMessage" id="lblWaGroupMessage">Full Round Summary (Group / Broadcast)</label>
+            <div class="wa-section-actions">
+              <button type="button" class="btn btn-sm btn-outline" id="btnCopyWaGroup">Copy Message</button>
+              <button type="button" class="btn btn-sm btn-wa" id="btnOpenWaGroup">💬 Open WhatsApp</button>
+            </div>
+          </div>
+          <textarea id="waGroupMessage" class="wa-preview-box" rows="7" readonly></textarea>
+        </div>
+        <div class="wa-modal-section">
+          <div class="wa-section-head">
+            <span id="lblWaMembersList" class="wa-section-label">Send Individual WhatsApp Details</span>
+          </div>
+          <div id="waMembersList" class="wa-members-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="modalSeettuWa">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
