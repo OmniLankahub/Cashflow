@@ -68,6 +68,8 @@ function applyStaticLanguage() {
   const btnText = si ? '🌐 English' : '🌐 සිංහල';
   if ($('btnLangToggle')) $('btnLangToggle').textContent = btnText;
   if ($('btnHubLang')) $('btnHubLang').textContent = btnText;
+  if ($('btnOrbisLang')) $('btnOrbisLang').textContent = btnText;
+  if (typeof applyOrbisAuthLanguage === 'function') applyOrbisAuthLanguage();
 }
 
 async function toggleLanguage() {
@@ -2325,6 +2327,7 @@ function bindEvents() {
   $('btnSwitchBusiness').addEventListener('click', () => showBusinessLauncher());
   $('btnLangToggle').addEventListener('click', () => toggleLanguage());
   $('btnHubLang').addEventListener('click', () => toggleLanguage());
+  $('btnHubLogout').addEventListener('click', () => logoutOrbisAuth());
 
   // Navigation
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
@@ -4667,13 +4670,328 @@ async function autoClearEndOfDayDepositedCheques() {
   return changed;
 }
 
+/* ---------------- Orbis Animated Login Gate ---------------- */
+const ORBIS_AUTH_KEY = 'chequeflow_auth_account';
+const ORBIS_SESSION_KEY = 'chequeflow_auth_unlocked';
+let orbisIsSignup = false;
+let orbisWaveAnimId = null;
+
+function getOrbisAccount() {
+  try {
+    const raw = localStorage.getItem(ORBIS_AUTH_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.user && parsed.pass) return parsed;
+    }
+  } catch { /* fallback to default */ }
+  return { name: 'Owner', user: 'admin', pass: '1234', isDefault: true };
+}
+
+function saveOrbisAccount(acc) {
+  localStorage.setItem(ORBIS_AUTH_KEY, JSON.stringify({
+    name: String(acc.name || 'Owner').trim(),
+    user: String(acc.user || 'admin').trim(),
+    pass: String(acc.pass || '1234'),
+    isDefault: !!acc.isDefault
+  }));
+}
+
+function isOrbisUnlocked() {
+  return localStorage.getItem(ORBIS_SESSION_KEY) === '1' || sessionStorage.getItem(ORBIS_SESSION_KEY) === '1';
+}
+
+function applyOrbisAuthLanguage() {
+  if (!$('authGate')) return;
+  const acc = getOrbisAccount();
+  $('orbisBrandName').textContent = state.db.settings.businessName || 'ChequeFlow';
+  if (orbisIsSignup) {
+    $('orbisWelcomeTitle').textContent = tr('HELLO, FRIEND', 'ආයුබෝවන්');
+    $('orbisWelcomeSub').textContent = tr('SET YOUR PERSONAL ACCESS', 'ඔබේ පුද්ගලික පිවිසුම සකසන්න');
+    $('orbisWelcomeDesc').textContent = tr(
+      'Save your owner name, username, and password to protect your ChequeFlow & Seettu workspace.',
+      'ඔබේ PD චෙක්පත් සහ වෙන්දේසි සීට්ටු පද්ධතිය ආරක්ෂා කිරීමට නම, පරිශීලක නාමය සහ මුරපදය සකසන්න.'
+    );
+  } else {
+    $('orbisWelcomeTitle').textContent = tr('WELCOME BACK', 'සාදරයෙන් පිළිගනිමු');
+    $('orbisWelcomeSub').textContent = tr('YOUR FINANCE WORKSPACE, IN ONE PLACE', 'ඔබේ සියලු මූල්‍ය කටයුතු එකම තැනකින්');
+    $('orbisWelcomeDesc').textContent = tr(
+      'Manage PD cheques, bank deposit reminders, hold schedules, and Bidding Seettuwa rounds securely.',
+      'PD චෙක්පත්, බැංකු තැන්පතු දැනුම්දීම්, Hold දින සහ වෙන්දේසි සීට්ටු ආරක්ෂිතව කළමනාකරණය කරන්න.'
+    );
+  }
+
+  $('orbisDefaultHint').textContent = acc.isDefault
+    ? tr('Default login: admin / 1234', 'මූලික පිවිසුම: admin / 1234')
+    : `${tr('Account', 'ගිණුම')}: ${acc.user}`;
+
+  $('orbisLoginTitle').textContent = tr('Sign in', 'පිවිසෙන්න');
+  $('orbisLoginSub').textContent = tr('Enter your username and password to open your workspace', 'ඔබේ පද්ධතිය විවෘත කිරීමට විස්තර ඇතුළත් කරන්න');
+  $('lblOrbisLoginUser').textContent = tr('Username or Email', 'පරිශීලක නාමය');
+  $('lblOrbisLoginPass').textContent = tr('Password', 'මුරපදය');
+  $('lblOrbisRemember').textContent = tr('Remember me', 'මතක තබාගන්න');
+  $('btnOrbisForgot').textContent = tr('Reset default?', 'මූලික මුරපදය?');
+  $('orbisSubmitText').textContent = tr('Sign in', 'ඇතුළු වන්න');
+  $('lblOrbisNoAcc').textContent = tr('Want to set your own password?', 'අලුත් මුරපදයක් සකසන්නද?');
+  $('btnOrbisToSignup').textContent = tr('Set Account', 'ගිණුම සකසන්න');
+
+  $('orbisSignupTitle').textContent = tr('Set Owner Account', 'හිමිකරු ගිණුම සකසන්න');
+  $('orbisSignupSub').textContent = tr('Create your personal login for ChequeFlow & Seettu', 'ChequeFlow සහ සීට්ටු සඳහා ඔබේ පිවිසුම සාදන්න');
+  $('lblOrbisSignupName').textContent = tr('Business / Owner Name', 'ව්‍යාපාරයේ / හිමිකරුගේ නම');
+  $('lblOrbisSignupUser').textContent = tr('Username or Email', 'පරිශීලක නාමය');
+  $('lblOrbisSignupPass').textContent = tr('New Password (min 4 chars)', 'නව මුරපදය (අකුරු 4+)');
+  $('orbisSignupSubmitText').textContent = tr('Save & Sign in', 'සුරැක පිවිසෙන්න');
+  $('lblOrbisHaveAcc').textContent = tr('Already have your login?', 'දැනටමත් ගිණුමක් තිබේද?');
+  $('btnOrbisToLogin').textContent = tr('Sign in', 'පිවිසෙන්න');
+}
+
+function syncOrbisFieldLabels() {
+  document.querySelectorAll('.orbis-field').forEach((wrap) => {
+    const inp = wrap.querySelector('input');
+    if (inp) wrap.classList.toggle('has-value', inp.value.length > 0);
+  });
+}
+
+function rowOffsets(seedPhase) {
+  const rows = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const wave = Math.sin(t * Math.PI * 2 + seedPhase) * 34 + Math.cos(t * Math.PI * 3 + seedPhase * 1.4) * 18;
+    rows.push(wave);
+  }
+  return rows;
+}
+
+function buildOrbisWavePath(progress, isRightSide, offsets) {
+  const h = 620;
+  const w = 1000;
+  const baseX = progress * w;
+  const amp = Math.sin(progress * Math.PI) * 1.35;
+  const pts = offsets.map((off, idx) => {
+    const y = (idx / (offsets.length - 1)) * h;
+    const edgeWave = idx === 0 || idx === offsets.length - 1 ? off * 0.4 : off;
+    const x = Math.max(0, Math.min(w, baseX + edgeWave * (0.45 + amp)));
+    return [x, y];
+  });
+
+  let curve = `M ${pts[0][0].toFixed(1)},0`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const ym = ((y0 + y1) / 2).toFixed(1);
+    curve += ` C ${x0.toFixed(1)},${ym} ${x1.toFixed(1)},${ym} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+
+  return isRightSide
+    ? `${curve} L ${w},${h} L ${w},0 Z`
+    : `${curve} L 0,${h} L 0,0 Z`;
+}
+
+function animateOrbisLiquidWave(toSignup) {
+  const card = $('orbisCard');
+  const path = $('orbisWavePath');
+  if (!card || !path) return;
+
+  if (orbisWaveAnimId) cancelAnimationFrame(orbisWaveAnimId);
+  card.classList.add('is-swapping');
+  const phase = Math.random() * Math.PI * 2;
+  const offsets = rowOffsets(phase);
+  const start = performance.now();
+  const duration = 640;
+
+  setTimeout(() => {
+    orbisIsSignup = toSignup;
+    card.classList.toggle('is-signup', toSignup);
+    $('formOrbisLogin').classList.toggle('hidden', toSignup);
+    $('formOrbisSignup').classList.toggle('hidden', !toSignup);
+    $('orbisLoginError').classList.add('hidden');
+    $('orbisSignupError').classList.add('hidden');
+    applyOrbisAuthLanguage();
+    syncOrbisFieldLabels();
+  }, 240);
+
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    if (!toSignup) {
+      // Swapping from right (signup) back to left (login)
+      if (ease < 0.5) {
+        const p = 0.52 - (ease / 0.5) * 0.52;
+        path.setAttribute('d', buildOrbisWavePath(p, true, offsets));
+      } else {
+        const p = ((ease - 0.5) / 0.5) * 0.48;
+        path.setAttribute('d', buildOrbisWavePath(p, false, offsets));
+      }
+    } else {
+      // Swapping from left (login) to right (signup)
+      if (ease < 0.5) {
+        const p = 0.48 + (ease / 0.5) * 0.52;
+        path.setAttribute('d', buildOrbisWavePath(p, false, offsets));
+      } else {
+        const p = 1 - ((ease - 0.5) / 0.5) * 0.48;
+        path.setAttribute('d', buildOrbisWavePath(p, true, offsets));
+      }
+    }
+
+    if (t < 1) {
+      orbisWaveAnimId = requestAnimationFrame(step);
+    } else {
+      path.setAttribute('d', buildOrbisWavePath(toSignup ? 0.52 : 0.48, toSignup, offsets));
+      card.classList.remove('is-swapping');
+      orbisWaveAnimId = null;
+    }
+  }
+
+  orbisWaveAnimId = requestAnimationFrame(step);
+}
+
+function unlockAppFromOrbis(remember) {
+  sessionStorage.setItem(ORBIS_SESSION_KEY, '1');
+  if (remember) localStorage.setItem(ORBIS_SESSION_KEY, '1');
+  else localStorage.removeItem(ORBIS_SESSION_KEY);
+
+  const gate = $('authGate');
+  gate.classList.add('is-leaving');
+  setTimeout(() => {
+    gate.classList.add('hidden');
+    gate.classList.remove('is-leaving');
+    showBusinessLauncher();
+  }, 340);
+}
+
+function logoutOrbisAuth() {
+  localStorage.removeItem(ORBIS_SESSION_KEY);
+  sessionStorage.removeItem(ORBIS_SESSION_KEY);
+  state.businessMode = null;
+  $('appShell').classList.add('hidden');
+  $('businessLauncher').classList.add('hidden');
+  $('authGate').classList.remove('hidden', 'is-leaving');
+  $('orbisLoginPass').value = '';
+  syncOrbisFieldLabels();
+  applyOrbisAuthLanguage();
+}
+
+function initOrbisAuth() {
+  const gate = $('authGate');
+  const card = $('orbisCard');
+  if (!gate || !card) return;
+
+  // Cursor parallax on the 3D spheres
+  gate.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+    card.style.setProperty('--px', `${(nx * 14).toFixed(1)}px`);
+    card.style.setProperty('--py', `${(ny * 12).toFixed(1)}px`);
+  });
+
+  gate.querySelectorAll('.orbis-field input').forEach((inp) => {
+    inp.addEventListener('input', syncOrbisFieldLabels);
+    inp.addEventListener('change', syncOrbisFieldLabels);
+  });
+
+  $('btnOrbisLang').addEventListener('click', () => toggleLanguage());
+  $('btnOrbisToSignup').addEventListener('click', () => animateOrbisLiquidWave(true));
+  $('btnOrbisToLogin').addEventListener('click', () => animateOrbisLiquidWave(false));
+
+  $('btnOrbisTogglePass').addEventListener('click', () => {
+    const inp = $('orbisLoginPass');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('btnOrbisTogglePass').textContent = show ? tr('Hide', 'සඟවන්න') : tr('Show', 'පෙන්වන්න');
+  });
+
+  $('btnOrbisSignupTogglePass').addEventListener('click', () => {
+    const inp = $('orbisSignupPass');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('btnOrbisSignupTogglePass').textContent = show ? tr('Hide', 'සඟවන්න') : tr('Show', 'පෙන්වන්න');
+  });
+
+  $('btnOrbisForgot').addEventListener('click', () => {
+    localStorage.removeItem(ORBIS_AUTH_KEY);
+    $('orbisLoginUser').value = 'admin';
+    $('orbisLoginPass').value = '';
+    syncOrbisFieldLabels();
+    applyOrbisAuthLanguage();
+    showToast(tr('Login reset to default: admin / 1234', 'මුලික පිවිසුම සකසන ලදී: admin / 1234'), 'info');
+  });
+
+  $('formOrbisLogin').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const acc = getOrbisAccount();
+    const u = $('orbisLoginUser').value.trim();
+    const p = $('orbisLoginPass').value;
+    const err = $('orbisLoginError');
+
+    if (u.toLowerCase() !== acc.user.toLowerCase() || p !== acc.pass) {
+      err.textContent = tr('Invalid username or password. Try again.', 'පරිශීලක නාමය හෝ මුරපදය වැරදියි.');
+      err.classList.remove('hidden');
+      $('formOrbisLogin').classList.remove('orbis-shake');
+      void $('formOrbisLogin').offsetWidth;
+      $('formOrbisLogin').classList.add('orbis-shake');
+      return;
+    }
+
+    err.classList.add('hidden');
+    $('orbisLoginSpinner').classList.remove('hidden');
+    $('orbisSubmitText').textContent = tr('Signing in...', 'පිවිසෙමින්...');
+    setTimeout(() => {
+      $('orbisLoginSpinner').classList.add('hidden');
+      $('orbisSubmitText').textContent = tr('Sign in', 'ඇතුළු වන්න');
+      unlockAppFromOrbis($('orbisRemember').checked);
+    }, 450);
+  });
+
+  $('formOrbisSignup').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('orbisSignupName').value.trim();
+    const user = $('orbisSignupUser').value.trim();
+    const pass = $('orbisSignupPass').value;
+    const err = $('orbisSignupError');
+
+    if (!name || !user || pass.length < 4) {
+      err.textContent = tr('Enter name, username, and password (at least 4 characters).', 'නම, පරිශීලක නාමය සහ අකුරු 4+ මුරපදයක් ඇතුළත් කරන්න.');
+      err.classList.remove('hidden');
+      $('formOrbisSignup').classList.remove('orbis-shake');
+      void $('formOrbisSignup').offsetWidth;
+      $('formOrbisSignup').classList.add('orbis-shake');
+      return;
+    }
+
+    err.classList.add('hidden');
+    saveOrbisAccount({ name, user, pass, isDefault: false });
+    $('orbisSignupSpinner').classList.remove('hidden');
+    $('orbisSignupSubmitText').textContent = tr('Saving...', 'සුරකිමින්...');
+    setTimeout(() => {
+      $('orbisSignupSpinner').classList.add('hidden');
+      $('orbisSignupSubmitText').textContent = tr('Save & Sign in', 'සුරැක පිවිසෙන්න');
+      showToast(tr('Owner login saved!', 'හිමිකරු ගිණුම සුරැකුණා!'), 'success');
+      unlockAppFromOrbis(true);
+    }, 450);
+  });
+
+  // Pre-fill username for convenience
+  const savedAcc = getOrbisAccount();
+  if (savedAcc.user) $('orbisLoginUser').value = savedAcc.user;
+  syncOrbisFieldLabels();
+  applyOrbisAuthLanguage();
+}
+
 /* ---------------- Boot ---------------- */
 (async function init() {
   bindEvents();
+  initOrbisAuth();
   await loadDb();
   applyStaticLanguage();
   await autoClearEndOfDayDepositedCheques();
-  showBusinessLauncher();
+  if (isOrbisUnlocked()) {
+    $('authGate').classList.add('hidden');
+    showBusinessLauncher();
+  } else {
+    $('authGate').classList.remove('hidden');
+    $('businessLauncher').classList.add('hidden');
+  }
   fireBrowserDueNotification();
   setInterval(async () => {
     const changed = await autoClearEndOfDayDepositedCheques();

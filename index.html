@@ -7,8 +7,132 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Business Selection Launcher (Shown First) -->
-  <div class="business-launcher" id="businessLauncher">
+  <!-- Orbis-Style Animated Login Gate -->
+  <div class="orbis-stage" id="authGate">
+    <div class="orbis-card" id="orbisCard">
+      <!-- Liquid Wave SVG Transition Overlay -->
+      <svg class="orbis-wave-svg" id="orbisWaveSvg" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="orbisWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#669bbc" />
+            <stop offset="52%" stop-color="#3b6e91" />
+            <stop offset="100%" stop-color="#1d4466" />
+          </linearGradient>
+        </defs>
+        <path id="orbisWavePath" fill="url(#orbisWaveGrad)" d="M0,0 L480,0 C530,155 430,310 495,465 C525,535 495,585 470,620 L0,620 Z" />
+      </svg>
+
+      <!-- Floating 3D Parallax Spheres -->
+      <div class="orbis-sphere orbis-sphere-lg" aria-hidden="true"></div>
+      <div class="orbis-sphere orbis-sphere-md" aria-hidden="true"></div>
+      <div class="orbis-sphere orbis-sphere-sm" aria-hidden="true"></div>
+
+      <!-- Blue Welcome Panel -->
+      <div class="orbis-welcome-panel">
+        <div class="orbis-brand-row">
+          <div class="orbis-brand-badge">
+            <span class="orbis-mini-orb"></span>
+            <span id="orbisBrandName">ChequeFlow</span>
+          </div>
+          <button type="button" class="orbis-lang-pill" id="btnOrbisLang">🌐 සිංහල</button>
+        </div>
+
+        <div class="orbis-welcome-copy">
+          <h2 class="orbis-welcome-title" id="orbisWelcomeTitle">WELCOME BACK</h2>
+          <p class="orbis-welcome-sub" id="orbisWelcomeSub">YOUR FINANCE WORKSPACE, IN ONE PLACE</p>
+          <p class="orbis-welcome-desc" id="orbisWelcomeDesc">
+            Manage PD cheques, bank deposit reminders, hold schedules, and Bidding Seettuwa rounds securely.
+          </p>
+        </div>
+
+        <div class="orbis-welcome-foot">
+          <span class="orbis-hint-pill" id="orbisDefaultHint">Default login: admin / 1234</span>
+        </div>
+      </div>
+
+      <!-- White Form Panel -->
+      <div class="orbis-form-panel">
+        <!-- Sign In Form -->
+        <form class="orbis-form" id="formOrbisLogin" autocomplete="on">
+          <h1 class="orbis-form-title" id="orbisLoginTitle">Sign in</h1>
+          <p class="orbis-form-sub" id="orbisLoginSub">Enter your username and password to open your workspace</p>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">✉</span>
+            <input type="text" id="orbisLoginUser" required autocomplete="username" />
+            <label for="orbisLoginUser" id="lblOrbisLoginUser">Username or Email</label>
+          </div>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">🔒</span>
+            <input type="password" id="orbisLoginPass" required autocomplete="current-password" />
+            <label for="orbisLoginPass" id="lblOrbisLoginPass">Password</label>
+            <button type="button" class="orbis-show-btn" id="btnOrbisTogglePass">Show</button>
+          </div>
+
+          <div class="orbis-form-options">
+            <label class="orbis-remember">
+              <input type="checkbox" id="orbisRemember" checked />
+              <span id="lblOrbisRemember">Remember me</span>
+            </label>
+            <button type="button" class="orbis-link-btn" id="btnOrbisForgot">Reset default?</button>
+          </div>
+
+          <div class="orbis-error hidden" id="orbisLoginError"></div>
+
+          <button type="submit" class="orbis-submit-btn" id="btnOrbisSubmit">
+            <span class="orbis-btn-text" id="orbisSubmitText">Sign in</span>
+            <span class="orbis-spinner hidden" id="orbisLoginSpinner"></span>
+          </button>
+
+          <div class="orbis-switch-line">
+            <span id="lblOrbisNoAcc">Want to set your own password?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Set Account</button>
+          </div>
+        </form>
+
+        <!-- Create / Update Owner Account Form -->
+        <form class="orbis-form hidden" id="formOrbisSignup" autocomplete="off">
+          <h1 class="orbis-form-title" id="orbisSignupTitle">Set Owner Account</h1>
+          <p class="orbis-form-sub" id="orbisSignupSub">Create your personal login for ChequeFlow &amp; Seettu</p>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">👤</span>
+            <input type="text" id="orbisSignupName" required />
+            <label for="orbisSignupName" id="lblOrbisSignupName">Business / Owner Name</label>
+          </div>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">✉</span>
+            <input type="text" id="orbisSignupUser" required />
+            <label for="orbisSignupUser" id="lblOrbisSignupUser">Username or Email</label>
+          </div>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">🔒</span>
+            <input type="password" id="orbisSignupPass" required minlength="4" />
+            <label for="orbisSignupPass" id="lblOrbisSignupPass">New Password (min 4 chars)</label>
+            <button type="button" class="orbis-show-btn" id="btnOrbisSignupTogglePass">Show</button>
+          </div>
+
+          <div class="orbis-error hidden" id="orbisSignupError"></div>
+
+          <button type="submit" class="orbis-submit-btn" id="btnOrbisSignupSubmit">
+            <span class="orbis-btn-text" id="orbisSignupSubmitText">Save &amp; Sign in</span>
+            <span class="orbis-spinner hidden" id="orbisSignupSpinner"></span>
+          </button>
+
+          <div class="orbis-switch-line">
+            <span id="lblOrbisHaveAcc">Already have your login?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToLogin">Sign in</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Business Selection Launcher (Shown After Login) -->
+  <div class="business-launcher hidden" id="businessLauncher">
     <div class="launcher-inner">
       <div class="launcher-header">
         <div class="brand-logo" style="width:46px;height:46px;">
@@ -57,6 +181,7 @@
         <button type="button" class="btn btn-outline btn-sm" id="btnHubCustomers" data-si="👥 ගනුදෙනුකරුවන්">👥 Shared Customers</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnHubSettings" data-si="⚙ සැකසුම් සහ උපස්ථ">⚙ Settings &amp; Backup</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnHubLang">🌐 සිංහල</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnHubLogout" data-si="🔒 පිටවන්න">🔒 Lock / Sign Out</button>
       </div>
     </div>
   </div>

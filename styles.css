@@ -2116,3 +2116,485 @@ input:focus, select:focus {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* ---------------- Orbis-Style Animated Login Gate ---------------- */
+.orbis-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 18% 18%, #8ab6d2 0%, #669bbc 32%, #2b5c82 72%, #14334d 100%);
+  overflow-y: auto;
+  animation: orbisStageFade 0.45s ease forwards;
+}
+
+.orbis-stage.hidden {
+  display: none;
+}
+
+.orbis-stage.is-leaving {
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+@keyframes orbisStageFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.orbis-card {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  min-height: 550px;
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 32px 72px rgba(9, 25, 44, 0.38), 0 8px 24px rgba(15, 39, 64, 0.22);
+  overflow: hidden;
+  display: flex;
+  animation: orbisCardRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes orbisCardRise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.orbis-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Floating 3D Spheres with Specular Highlights & Cursor Parallax */
+.orbis-sphere {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle at 30% 28%, #dff1ff 0%, #8bc0e3 28%, #4780a8 68%, #1a4161 100%);
+  box-shadow:
+    inset -10px -14px 26px rgba(8, 25, 44, 0.48),
+    inset 8px 8px 18px rgba(255, 255, 255, 0.55),
+    0 20px 36px rgba(13, 39, 64, 0.28);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.orbis-sphere-lg {
+  width: 158px;
+  height: 158px;
+  top: 26%;
+  left: 38%;
+  transform: translate(calc(var(--px, 0px) * 1.15), calc(var(--py, 0px) * 1.15));
+  animation: orbisFloatLg 6.5s ease-in-out infinite;
+}
+
+.orbis-sphere-md {
+  width: 112px;
+  height: 112px;
+  bottom: -26px;
+  left: 24%;
+  transform: translate(calc(var(--px, 0px) * 0.85), calc(var(--py, 0px) * 0.85));
+  animation: orbisFloatMd 7.5s ease-in-out infinite;
+}
+
+.orbis-sphere-sm {
+  width: 62px;
+  height: 62px;
+  bottom: 26px;
+  right: 26px;
+  z-index: 3;
+  transform: translate(calc(var(--px, 0px) * -0.9), calc(var(--py, 0px) * -0.9));
+  animation: orbisFloatSm 5.4s ease-in-out infinite;
+}
+
+.orbis-card.is-signup .orbis-sphere-lg {
+  left: 45%;
+}
+.orbis-card.is-signup .orbis-sphere-md {
+  left: 63%;
+}
+.orbis-card.is-signup .orbis-sphere-sm {
+  right: auto;
+  left: 28px;
+}
+
+.orbis-card.is-swapping .orbis-sphere {
+  opacity: 0;
+  scale: 0.45;
+  transition: opacity 0.22s ease, scale 0.22s ease;
+}
+
+@keyframes orbisFloatLg {
+  0%, 100% { margin-top: 0px; }
+  50% { margin-top: -12px; }
+}
+
+@keyframes orbisFloatMd {
+  0%, 100% { margin-bottom: 0px; }
+  50% { margin-bottom: 10px; }
+}
+
+@keyframes orbisFloatSm {
+  0%, 100% { margin-bottom: 0px; }
+  50% { margin-bottom: -8px; }
+}
+
+/* Panels */
+.orbis-welcome-panel,
+.orbis-form-panel {
+  position: relative;
+  width: 50%;
+  min-height: 550px;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.orbis-welcome-panel {
+  z-index: 5;
+  color: #ffffff;
+}
+
+.orbis-form-panel {
+  z-index: 5;
+  justify-content: center;
+  background: transparent;
+}
+
+.orbis-card.is-signup .orbis-welcome-panel {
+  transform: translateX(100%);
+}
+
+.orbis-card.is-signup .orbis-form-panel {
+  transform: translateX(-100%);
+}
+
+.orbis-card.is-swapping .orbis-welcome-copy,
+.orbis-card.is-swapping .orbis-form {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.orbis-welcome-copy,
+.orbis-form {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.orbis-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.orbis-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.orbis-mini-orb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, #ffffff 0%, #9cd0f2 35%, #377199 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.orbis-lang-pill {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.orbis-lang-pill:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.orbis-welcome-copy {
+  max-width: 330px;
+  margin: auto 0;
+  padding-right: 16px;
+}
+
+.orbis-welcome-title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.15;
+}
+
+.orbis-welcome-sub {
+  margin: 0 0 12px;
+  font-size: 11.5px;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.orbis-welcome-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.orbis-hint-pill {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+/* Form Elements & Floating Labels */
+.orbis-form {
+  width: 100%;
+  max-width: 350px;
+  margin: 0 auto;
+}
+
+.orbis-form.hidden {
+  display: none;
+}
+
+.orbis-form-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 600;
+  color: #162435;
+}
+
+.orbis-form-sub {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.orbis-field {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.orbis-field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.orbis-field input {
+  width: 100%;
+  height: 48px;
+  padding: 16px 56px 6px 40px;
+  border: 1.5px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.orbis-field input:focus {
+  border-color: #669bbc;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(102, 155, 188, 0.16);
+}
+
+.orbis-field label {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13.5px;
+  color: #64748b;
+  pointer-events: none;
+  transition: top 0.18s ease, font-size 0.18s ease, color 0.18s ease;
+}
+
+.orbis-field input:focus + label,
+.orbis-field.has-value label {
+  top: 11px;
+  font-size: 10.5px;
+  color: #3b6e91;
+}
+
+.orbis-show-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #3b6e91;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.orbis-show-btn:hover {
+  background: #edf4f9;
+}
+
+.orbis-form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+}
+
+.orbis-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.orbis-remember input {
+  accent-color: #669bbc;
+}
+
+.orbis-link-btn {
+  border: none;
+  background: transparent;
+  color: #3b6e91;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.orbis-link-btn:hover {
+  text-decoration: underline;
+}
+
+.orbis-error {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12.5px;
+}
+.orbis-error.hidden {
+  display: none;
+}
+
+.orbis-shake {
+  animation: orbisShake 0.4s ease;
+}
+@keyframes orbisShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.orbis-submit-btn {
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #669bbc 0%, #3b6e91 65%, #234f73 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 10px 22px rgba(59, 110, 145, 0.28);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.orbis-submit-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.orbis-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: orbisSpin 0.7s linear infinite;
+}
+.orbis-spinner.hidden {
+  display: none;
+}
+@keyframes orbisSpin {
+  to { transform: rotate(360deg); }
+}
+
+.orbis-switch-line {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #64748b;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 780px) {
+  .orbis-card {
+    flex-direction: column;
+    min-height: auto;
+  }
+  .orbis-wave-svg {
+    display: none;
+  }
+  .orbis-welcome-panel,
+  .orbis-form-panel {
+    width: 100%;
+    min-height: auto;
+    padding: 28px 24px;
+  }
+  .orbis-welcome-panel {
+    background: linear-gradient(135deg, #669bbc 0%, #3b6e91 55%, #1d4466 100%);
+  }
+  .orbis-card.is-signup .orbis-welcome-panel,
+  .orbis-card.is-signup .orbis-form-panel {
+    transform: none;
+  }
+  .orbis-sphere-lg { width: 96px; height: 96px; top: 14px; right: 18px; left: auto; }
+  .orbis-sphere-md, .orbis-sphere-sm { display: none; }
+}
