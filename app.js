@@ -2328,6 +2328,7 @@ function bindEvents() {
   $('btnLangToggle').addEventListener('click', () => toggleLanguage());
   $('btnHubLang').addEventListener('click', () => toggleLanguage());
   $('btnHubLogout').addEventListener('click', () => logoutOrbisAuth());
+  $('btnTopLogout').addEventListener('click', () => logoutOrbisAuth());
 
   // Navigation
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
