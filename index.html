@@ -52,28 +52,30 @@
 
       <!-- White Form Panel -->
       <div class="orbis-form-panel">
-        <!-- Sign In Form -->
+        <!-- Sign In Form (PIN Login) -->
         <form class="orbis-form" id="formOrbisLogin" autocomplete="on">
-          <h1 class="orbis-form-title" id="orbisLoginTitle">Sign in</h1>
-          <p class="orbis-form-sub" id="orbisLoginSub">Enter your username and password to open your workspace</p>
+          <h1 class="orbis-form-title" id="orbisLoginTitle">Enter PIN</h1>
+          <p class="orbis-form-sub" id="orbisLoginSub">Sign in quickly with your personal PIN</p>
 
-          <div class="orbis-field">
-            <span class="orbis-field-icon">✉</span>
-            <input type="text" id="orbisLoginUser" required autocomplete="username" />
-            <label for="orbisLoginUser" id="lblOrbisLoginUser">Username or Email</label>
+          <div class="orbis-account-pill" id="orbisAccountPill">
+            <span class="orbis-account-icon">📧</span>
+            <div class="orbis-account-meta">
+              <div class="orbis-account-name" id="orbisAccountName">Owner</div>
+              <div class="orbis-account-email" id="orbisAccountEmail">Default PIN: 1234</div>
+            </div>
           </div>
 
           <div class="orbis-field">
-            <span class="orbis-field-icon">🔒</span>
-            <input type="password" id="orbisLoginPass" required autocomplete="current-password" />
-            <label for="orbisLoginPass" id="lblOrbisLoginPass">Password</label>
+            <span class="orbis-field-icon">🔢</span>
+            <input type="password" id="orbisLoginPass" inputmode="numeric" maxlength="6" required autocomplete="current-password" />
+            <label for="orbisLoginPass" id="lblOrbisLoginPass">Enter PIN (4–6 digits)</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisTogglePass">Show</button>
           </div>
 
           <div class="orbis-form-options">
             <label class="orbis-remember">
               <input type="checkbox" id="orbisRemember" checked />
-              <span id="lblOrbisRemember">Remember me</span>
+              <span id="lblOrbisRemember">Remember me (5m auto-lock)</span>
             </label>
             <button type="button" class="orbis-link-btn" id="btnOrbisForgot">Reset default?</button>
           </div>
@@ -81,20 +83,20 @@
           <div class="orbis-error hidden" id="orbisLoginError"></div>
 
           <button type="submit" class="orbis-submit-btn" id="btnOrbisSubmit">
-            <span class="orbis-btn-text" id="orbisSubmitText">Sign in</span>
+            <span class="orbis-btn-text" id="orbisSubmitText">Unlock with PIN</span>
             <span class="orbis-spinner hidden" id="orbisLoginSpinner"></span>
           </button>
 
           <div class="orbis-switch-line">
-            <span id="lblOrbisNoAcc">Want to set your own password?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Set Account</button>
+            <span id="lblOrbisNoAcc">New user or change email?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Register Email &amp; PIN</button>
           </div>
         </form>
 
-        <!-- Create / Update Owner Account Form -->
+        <!-- Register Email & PIN Form -->
         <form class="orbis-form hidden" id="formOrbisSignup" autocomplete="off">
-          <h1 class="orbis-form-title" id="orbisSignupTitle">Set Owner Account</h1>
-          <p class="orbis-form-sub" id="orbisSignupSub">Create your personal login for ChequeFlow &amp; Seettu</p>
+          <h1 class="orbis-form-title" id="orbisSignupTitle">Register with Email</h1>
+          <p class="orbis-form-sub" id="orbisSignupSub">Register your email once, then log in anytime using your PIN</p>
 
           <div class="orbis-field">
             <span class="orbis-field-icon">👤</span>
@@ -104,27 +106,27 @@
 
           <div class="orbis-field">
             <span class="orbis-field-icon">✉</span>
-            <input type="text" id="orbisSignupUser" required />
-            <label for="orbisSignupUser" id="lblOrbisSignupUser">Username or Email</label>
+            <input type="email" id="orbisSignupUser" required autocomplete="email" />
+            <label for="orbisSignupUser" id="lblOrbisSignupUser">Email Address</label>
           </div>
 
           <div class="orbis-field">
-            <span class="orbis-field-icon">🔒</span>
-            <input type="password" id="orbisSignupPass" required minlength="4" />
-            <label for="orbisSignupPass" id="lblOrbisSignupPass">New Password (min 4 chars)</label>
+            <span class="orbis-field-icon">🔢</span>
+            <input type="password" id="orbisSignupPass" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required />
+            <label for="orbisSignupPass" id="lblOrbisSignupPass">Set PIN (4–6 digits)</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisSignupTogglePass">Show</button>
           </div>
 
           <div class="orbis-error hidden" id="orbisSignupError"></div>
 
           <button type="submit" class="orbis-submit-btn" id="btnOrbisSignupSubmit">
-            <span class="orbis-btn-text" id="orbisSignupSubmitText">Save &amp; Sign in</span>
+            <span class="orbis-btn-text" id="orbisSignupSubmitText">Register &amp; Sign in</span>
             <span class="orbis-spinner hidden" id="orbisSignupSpinner"></span>
           </button>
 
           <div class="orbis-switch-line">
-            <span id="lblOrbisHaveAcc">Already have your login?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToLogin">Sign in</button>
+            <span id="lblOrbisHaveAcc">Already registered?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToLogin">Sign in with PIN</button>
           </div>
         </form>
       </div>
@@ -517,6 +519,41 @@
                   <input type="number" id="inputDefaultRate" step="0.1" min="0" max="50" />
                 </div>
                 <button class="btn btn-primary" id="btnSaveBusinessSettings">Save Settings</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-si="ආරක්ෂාව, ඊමේල් සහ PIN">Security, Email &amp; PIN</h2>
+                  <p class="card-sub" data-si="මුරපදය / PIN වෙනස් කරන්න (විනාඩි 5ක් භාවිතා නොකළහොත් Auto-Logout වේ)">Change your login PIN or email (Auto-locks after 5 min inactivity)</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <form id="formChangePin">
+                  <div class="form-group">
+                    <label for="secAccountEmail" data-si="ලියාපදිංචි ඊමේල් ලිපිනය">Registered Email</label>
+                    <input type="email" id="secAccountEmail" placeholder="owner@example.com" required />
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="secCurrentPin" data-si="වත්මන් PIN අංකය">Current PIN</label>
+                      <input type="password" id="secCurrentPin" inputmode="numeric" maxlength="6" placeholder="Current PIN" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="secNewPin" data-si="නව PIN අංකය (අංක 4–6)">New PIN (4–6 digits)</label>
+                      <input type="password" id="secNewPin" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="e.g. 2580" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="secConfirmPin" data-si="නව PIN තහවුරු කරන්න">Confirm New PIN</label>
+                      <input type="password" id="secConfirmPin" inputmode="numeric" maxlength="6" placeholder="Repeat PIN" required />
+                    </div>
+                  </div>
+                  <div class="btn-row">
+                    <button type="submit" class="btn btn-primary" id="btnSavePinSettings" data-si="PIN යාවත්කාලීන කරන්න">Update PIN &amp; Email</button>
+                    <span class="help-text" data-si="⏱ විනාඩි 5ක් නිශ්ක්‍රීය නම් ස්වයංක්‍රීයව Logout වේ">⏱ Auto-logout: 5 minutes inactivity</span>
+                  </div>
+                </form>
               </div>
             </div>
 

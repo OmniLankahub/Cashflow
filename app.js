@@ -1244,6 +1244,11 @@ async function renderSettingsView() {
   $('inputBusinessName').value = state.db.settings.businessName || '';
   $('inputDefaultRate').value = state.db.settings.defaultRatePercent ?? 3;
   $('inputReminderTime').value = state.db.settings.depositReminderTime || '09:00';
+  const acc = getOrbisAccount();
+  if ($('secAccountEmail')) $('secAccountEmail').value = acc.isDefault ? '' : (acc.email || acc.user || '');
+  if ($('secCurrentPin')) $('secCurrentPin').value = '';
+  if ($('secNewPin')) $('secNewPin').value = '';
+  if ($('secConfirmPin')) $('secConfirmPin').value = '';
 
   try {
     const res = await fetch('/api/reminder-task', { cache: 'no-store' });
@@ -4674,8 +4679,11 @@ async function autoClearEndOfDayDepositedCheques() {
 /* ---------------- Orbis Animated Login Gate ---------------- */
 const ORBIS_AUTH_KEY = 'chequeflow_auth_account';
 const ORBIS_SESSION_KEY = 'chequeflow_auth_unlocked';
+const ORBIS_ACTIVITY_KEY = 'chequeflow_last_activity';
+const ORBIS_INACTIVITY_MS = 5 * 60 * 1000;
 let orbisIsSignup = false;
 let orbisWaveAnimId = null;
+let orbisLastActivityWrite = 0;
 
 function getOrbisAccount() {
   try {
@@ -4685,20 +4693,40 @@ function getOrbisAccount() {
       if (parsed && parsed.user && parsed.pass) return parsed;
     }
   } catch { /* fallback to default */ }
-  return { name: 'Owner', user: 'admin', pass: '1234', isDefault: true };
+  return { name: 'Owner', user: 'admin', email: '', pass: '1234', isDefault: true };
 }
 
 function saveOrbisAccount(acc) {
   localStorage.setItem(ORBIS_AUTH_KEY, JSON.stringify({
     name: String(acc.name || 'Owner').trim(),
-    user: String(acc.user || 'admin').trim(),
+    user: String(acc.email || acc.user || 'admin').trim(),
+    email: String(acc.email || acc.user || '').trim(),
     pass: String(acc.pass || '1234'),
     isDefault: !!acc.isDefault
   }));
 }
 
+function recordOrbisActivity(force = false) {
+  const now = Date.now();
+  if (!force && now - orbisLastActivityWrite < 5000) return;
+  orbisLastActivityWrite = now;
+  localStorage.setItem(ORBIS_ACTIVITY_KEY, String(now));
+}
+
+function isOrbisInactiveExpired() {
+  const last = Number(localStorage.getItem(ORBIS_ACTIVITY_KEY)) || 0;
+  return last > 0 && (Date.now() - last >= ORBIS_INACTIVITY_MS);
+}
+
 function isOrbisUnlocked() {
-  return localStorage.getItem(ORBIS_SESSION_KEY) === '1' || sessionStorage.getItem(ORBIS_SESSION_KEY) === '1';
+  const unlocked = localStorage.getItem(ORBIS_SESSION_KEY) === '1' || sessionStorage.getItem(ORBIS_SESSION_KEY) === '1';
+  if (!unlocked) return false;
+  if (isOrbisInactiveExpired()) {
+    localStorage.removeItem(ORBIS_SESSION_KEY);
+    sessionStorage.removeItem(ORBIS_SESSION_KEY);
+    return false;
+  }
+  return true;
 }
 
 function applyOrbisAuthLanguage() {
@@ -4707,10 +4735,10 @@ function applyOrbisAuthLanguage() {
   $('orbisBrandName').textContent = state.db.settings.businessName || 'ChequeFlow';
   if (orbisIsSignup) {
     $('orbisWelcomeTitle').textContent = tr('HELLO, FRIEND', 'ආයුබෝවන්');
-    $('orbisWelcomeSub').textContent = tr('SET YOUR PERSONAL ACCESS', 'ඔබේ පුද්ගලික පිවිසුම සකසන්න');
+    $('orbisWelcomeSub').textContent = tr('REGISTER EMAIL & PIN', 'ඊමේල් සහ PIN අංකය සකසන්න');
     $('orbisWelcomeDesc').textContent = tr(
-      'Save your owner name, username, and password to protect your ChequeFlow & Seettu workspace.',
-      'ඔබේ PD චෙක්පත් සහ වෙන්දේසි සීට්ටු පද්ධතිය ආරක්ෂා කිරීමට නම, පරිශීලක නාමය සහ මුරපදය සකසන්න.'
+      'Register your email once, then unlock ChequeFlow & Bidding Seettuwa anytime with your 4–6 digit PIN.',
+      'ඔබේ ඊමේල් ලිපිනය ලියාපදිංචි කර, ඊටපසු PIN අංකයෙන් ඉක්මනින් පිවිසෙන්න.'
     );
   } else {
     $('orbisWelcomeTitle').textContent = tr('WELCOME BACK', 'සාදරයෙන් පිළිගනිමු');
@@ -4721,28 +4749,32 @@ function applyOrbisAuthLanguage() {
     );
   }
 
+  $('orbisAccountName').textContent = acc.name || tr('Owner', 'හිමිකරු');
+  $('orbisAccountEmail').textContent = acc.isDefault
+    ? tr('Not registered yet · Default PIN: 1234', 'ලියාපදිංචි වී නැත · මූලික PIN: 1234')
+    : (acc.email || acc.user);
+
   $('orbisDefaultHint').textContent = acc.isDefault
-    ? tr('Default login: admin / 1234', 'මූලික පිවිසුම: admin / 1234')
-    : `${tr('Account', 'ගිණුම')}: ${acc.user}`;
+    ? tr('Default PIN: 1234 · Register your Email', 'මූලික PIN: 1234 · ඊමේල් ලියාපදිංචි කරන්න')
+    : `${tr('Auto-lock', 'ස්වයං-අගුල')}: 5 min`;
 
-  $('orbisLoginTitle').textContent = tr('Sign in', 'පිවිසෙන්න');
-  $('orbisLoginSub').textContent = tr('Enter your username and password to open your workspace', 'ඔබේ පද්ධතිය විවෘත කිරීමට විස්තර ඇතුළත් කරන්න');
-  $('lblOrbisLoginUser').textContent = tr('Username or Email', 'පරිශීලක නාමය');
-  $('lblOrbisLoginPass').textContent = tr('Password', 'මුරපදය');
-  $('lblOrbisRemember').textContent = tr('Remember me', 'මතක තබාගන්න');
-  $('btnOrbisForgot').textContent = tr('Reset default?', 'මූලික මුරපදය?');
-  $('orbisSubmitText').textContent = tr('Sign in', 'ඇතුළු වන්න');
-  $('lblOrbisNoAcc').textContent = tr('Want to set your own password?', 'අලුත් මුරපදයක් සකසන්නද?');
-  $('btnOrbisToSignup').textContent = tr('Set Account', 'ගිණුම සකසන්න');
+  $('orbisLoginTitle').textContent = tr('Enter PIN', 'PIN අංකය ඇතුළත් කරන්න');
+  $('orbisLoginSub').textContent = tr('Sign in quickly with your personal PIN', 'ඔබේ PIN අංකයෙන් පිවිසෙන්න');
+  $('lblOrbisLoginPass').textContent = tr('Enter PIN (4–6 digits)', 'PIN අංකය (අංක 4–6)');
+  $('lblOrbisRemember').textContent = tr('Remember me (5m auto-lock)', 'මතක තබාගන්න (විනාඩි 5 Auto-Lock)');
+  $('btnOrbisForgot').textContent = tr('Reset default?', 'මූලික PIN?');
+  $('orbisSubmitText').textContent = tr('Unlock with PIN', 'PIN වලින් පිවිසෙන්න');
+  $('lblOrbisNoAcc').textContent = tr('New user or change email?', 'අලුත් ඊමේල් / ගිණුමක්?');
+  $('btnOrbisToSignup').textContent = tr('Register Email & PIN', 'ඊමේල් සහ PIN සකසන්න');
 
-  $('orbisSignupTitle').textContent = tr('Set Owner Account', 'හිමිකරු ගිණුම සකසන්න');
-  $('orbisSignupSub').textContent = tr('Create your personal login for ChequeFlow & Seettu', 'ChequeFlow සහ සීට්ටු සඳහා ඔබේ පිවිසුම සාදන්න');
+  $('orbisSignupTitle').textContent = tr('Register with Email', 'ඊමේල් මගින් ලියාපදිංචි වන්න');
+  $('orbisSignupSub').textContent = tr('Register your email once, then log in anytime using your PIN', 'ඊමේල් ලියාපදිංචි කර පසුව PIN අංකයෙන් පිවිසෙන්න');
   $('lblOrbisSignupName').textContent = tr('Business / Owner Name', 'ව්‍යාපාරයේ / හිමිකරුගේ නම');
-  $('lblOrbisSignupUser').textContent = tr('Username or Email', 'පරිශීලක නාමය');
-  $('lblOrbisSignupPass').textContent = tr('New Password (min 4 chars)', 'නව මුරපදය (අකුරු 4+)');
-  $('orbisSignupSubmitText').textContent = tr('Save & Sign in', 'සුරැක පිවිසෙන්න');
-  $('lblOrbisHaveAcc').textContent = tr('Already have your login?', 'දැනටමත් ගිණුමක් තිබේද?');
-  $('btnOrbisToLogin').textContent = tr('Sign in', 'පිවිසෙන්න');
+  $('lblOrbisSignupUser').textContent = tr('Email Address', 'ඊමේල් ලිපිනය');
+  $('lblOrbisSignupPass').textContent = tr('Set PIN (4–6 digits)', 'PIN අංකය (අංක 4–6)');
+  $('orbisSignupSubmitText').textContent = tr('Register & Sign in', 'ලියාපදිංචි වී පිවිසෙන්න');
+  $('lblOrbisHaveAcc').textContent = tr('Already registered?', 'දැනටමත් ලියාපදිංචිද?');
+  $('btnOrbisToLogin').textContent = tr('Sign in with PIN', 'PIN වලින් පිවිසෙන්න');
 }
 
 function syncOrbisFieldLabels() {
@@ -4847,6 +4879,7 @@ function animateOrbisLiquidWave(toSignup) {
 }
 
 function unlockAppFromOrbis(remember) {
+  recordOrbisActivity(true);
   sessionStorage.setItem(ORBIS_SESSION_KEY, '1');
   if (remember) localStorage.setItem(ORBIS_SESSION_KEY, '1');
   else localStorage.removeItem(ORBIS_SESSION_KEY);
@@ -4860,7 +4893,7 @@ function unlockAppFromOrbis(remember) {
   }, 340);
 }
 
-function logoutOrbisAuth() {
+function logoutOrbisAuth(dueToInactivity = false) {
   localStorage.removeItem(ORBIS_SESSION_KEY);
   sessionStorage.removeItem(ORBIS_SESSION_KEY);
   state.businessMode = null;
@@ -4870,6 +4903,34 @@ function logoutOrbisAuth() {
   $('orbisLoginPass').value = '';
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
+  if (dueToInactivity) {
+    const err = $('orbisLoginError');
+    err.textContent = tr('Auto-logged out after 5 minutes of inactivity.', 'විනාඩි 5ක් භාවිතා නොකළ නිසා ස්වයංක්‍රීයව Logout විය.');
+    err.classList.remove('hidden');
+  } else {
+    $('orbisLoginError').classList.add('hidden');
+  }
+}
+
+function startOrbisInactivityWatcher() {
+  const bump = () => {
+    if ($('authGate') && $('authGate').classList.contains('hidden')) {
+      recordOrbisActivity(false);
+    }
+  };
+  ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach((evt) => {
+    window.addEventListener(evt, bump, { passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('authGate').classList.contains('hidden') && isOrbisInactiveExpired()) {
+      logoutOrbisAuth(true);
+    }
+  });
+  setInterval(() => {
+    if ($('authGate').classList.contains('hidden') && isOrbisInactiveExpired()) {
+      logoutOrbisAuth(true);
+    }
+  }, 15000);
 }
 
 function initOrbisAuth() {
@@ -4911,22 +4972,20 @@ function initOrbisAuth() {
 
   $('btnOrbisForgot').addEventListener('click', () => {
     localStorage.removeItem(ORBIS_AUTH_KEY);
-    $('orbisLoginUser').value = 'admin';
     $('orbisLoginPass').value = '';
     syncOrbisFieldLabels();
     applyOrbisAuthLanguage();
-    showToast(tr('Login reset to default: admin / 1234', 'මුලික පිවිසුම සකසන ලදී: admin / 1234'), 'info');
+    showToast(tr('Login reset to default PIN: 1234', 'මුලික PIN අංකය සකසන ලදී: 1234'), 'info');
   });
 
   $('formOrbisLogin').addEventListener('submit', (e) => {
     e.preventDefault();
     const acc = getOrbisAccount();
-    const u = $('orbisLoginUser').value.trim();
-    const p = $('orbisLoginPass').value;
+    const p = $('orbisLoginPass').value.trim();
     const err = $('orbisLoginError');
 
-    if (u.toLowerCase() !== acc.user.toLowerCase() || p !== acc.pass) {
-      err.textContent = tr('Invalid username or password. Try again.', 'පරිශීලක නාමය හෝ මුරපදය වැරදියි.');
+    if (p !== acc.pass) {
+      err.textContent = tr('Incorrect PIN. Please try again.', 'PIN අංකය වැරදියි. නැවත උත්සාහ කරන්න.');
       err.classList.remove('hidden');
       $('formOrbisLogin').classList.remove('orbis-shake');
       void $('formOrbisLogin').offsetWidth;
@@ -4936,10 +4995,10 @@ function initOrbisAuth() {
 
     err.classList.add('hidden');
     $('orbisLoginSpinner').classList.remove('hidden');
-    $('orbisSubmitText').textContent = tr('Signing in...', 'පිවිසෙමින්...');
+    $('orbisSubmitText').textContent = tr('Unlocking...', 'විවෘත වෙමින්...');
     setTimeout(() => {
       $('orbisLoginSpinner').classList.add('hidden');
-      $('orbisSubmitText').textContent = tr('Sign in', 'ඇතුළු වන්න');
+      $('orbisSubmitText').textContent = tr('Unlock with PIN', 'PIN වලින් පිවිසෙන්න');
       unlockAppFromOrbis($('orbisRemember').checked);
     }, 450);
   });
@@ -4947,12 +5006,15 @@ function initOrbisAuth() {
   $('formOrbisSignup').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('orbisSignupName').value.trim();
-    const user = $('orbisSignupUser').value.trim();
-    const pass = $('orbisSignupPass').value;
+    const email = $('orbisSignupUser').value.trim();
+    const pin = $('orbisSignupPass').value.trim();
     const err = $('orbisSignupError');
 
-    if (!name || !user || pass.length < 4) {
-      err.textContent = tr('Enter name, username, and password (at least 4 characters).', 'නම, පරිශීලක නාමය සහ අකුරු 4+ මුරපදයක් ඇතුළත් කරන්න.');
+    if (!name || !email.includes('@') || !/^\d{4,6}$/.test(pin)) {
+      err.textContent = tr(
+        'Enter your name, a valid email address, and a 4–6 digit numeric PIN.',
+        'නම, නිවැරදි ඊමේල් ලිපිනයක් සහ අංක 4–6 ක PIN අංකයක් ඇතුළත් කරන්න.'
+      );
       err.classList.remove('hidden');
       $('formOrbisSignup').classList.remove('orbis-shake');
       void $('formOrbisSignup').offsetWidth;
@@ -4961,22 +5023,55 @@ function initOrbisAuth() {
     }
 
     err.classList.add('hidden');
-    saveOrbisAccount({ name, user, pass, isDefault: false });
+    saveOrbisAccount({ name, user: email, email, pass: pin, isDefault: false });
     $('orbisSignupSpinner').classList.remove('hidden');
-    $('orbisSignupSubmitText').textContent = tr('Saving...', 'සුරකිමින්...');
+    $('orbisSignupSubmitText').textContent = tr('Registering...', 'ලියාපදිංචි වෙමින්...');
     setTimeout(() => {
       $('orbisSignupSpinner').classList.add('hidden');
-      $('orbisSignupSubmitText').textContent = tr('Save & Sign in', 'සුරැක පිවිසෙන්න');
-      showToast(tr('Owner login saved!', 'හිමිකරු ගිණුම සුරැකුණා!'), 'success');
+      $('orbisSignupSubmitText').textContent = tr('Register & Sign in', 'ලියාපදිංචි වී පිවිසෙන්න');
+      showToast(tr('Email & PIN registered!', 'ඊමේල් සහ PIN ලියාපදිංචි විය!'), 'success');
       unlockAppFromOrbis(true);
     }, 450);
   });
 
-  // Pre-fill username for convenience
-  const savedAcc = getOrbisAccount();
-  if (savedAcc.user) $('orbisLoginUser').value = savedAcc.user;
+  if ($('formChangePin')) {
+    $('formChangePin').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const acc = getOrbisAccount();
+      const email = $('secAccountEmail').value.trim();
+      const curPin = $('secCurrentPin').value.trim();
+      const newPin = $('secNewPin').value.trim();
+      const confPin = $('secConfirmPin').value.trim();
+
+      if (!email.includes('@')) {
+        showToast(tr('Please enter a valid email address.', 'නිවැරදි ඊමේල් ලිපිනයක් ඇතුළත් කරන්න.'), 'error');
+        return;
+      }
+      if (curPin !== acc.pass) {
+        showToast(tr('Current PIN is incorrect.', 'වත්මන් PIN අංකය වැරදියි.'), 'error');
+        return;
+      }
+      if (!/^\d{4,6}$/.test(newPin)) {
+        showToast(tr('New PIN must be 4–6 digits (numbers only).', 'නව PIN අංකය ඉලක්කම් 4–6ක් විය යුතුය.'), 'error');
+        return;
+      }
+      if (newPin !== confPin) {
+        showToast(tr('New PIN and confirmation do not match.', 'නව PIN අංක දෙක සමාන නොවේ.'), 'error');
+        return;
+      }
+
+      saveOrbisAccount({ name: acc.name || 'Owner', user: email, email, pass: newPin, isDefault: false });
+      $('secCurrentPin').value = '';
+      $('secNewPin').value = '';
+      $('secConfirmPin').value = '';
+      applyOrbisAuthLanguage();
+      showToast(tr('Email & PIN updated successfully!', 'ඊමේල් සහ PIN සාර්ථකව වෙනස් කළා!'), 'success');
+    });
+  }
+
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
+  startOrbisInactivityWatcher();
 }
 
 /* ---------------- Boot ---------------- */
