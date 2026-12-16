@@ -2443,6 +2443,26 @@ input:focus, select:focus {
   text-overflow: ellipsis;
 }
 
+.orbis-otp-box {
+  margin-bottom: 12px;
+  animation: orbisCardRise 0.3s ease forwards;
+}
+
+.orbis-otp-box.hidden {
+  display: none;
+}
+
+.orbis-otp-notice {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #edf6fc;
+  border: 1px solid #b8d7eb;
+  color: #1e4b6e;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .orbis-field {
   position: relative;
   margin-bottom: 16px;

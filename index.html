@@ -66,6 +66,12 @@
           </div>
 
           <div class="orbis-field">
+            <span class="orbis-field-icon">✉</span>
+            <input type="text" id="orbisLoginEmail" autocomplete="email" />
+            <label for="orbisLoginEmail" id="lblOrbisLoginEmail">Registered Email (or admin)</label>
+          </div>
+
+          <div class="orbis-field">
             <span class="orbis-field-icon">🔢</span>
             <input type="password" id="orbisLoginPass" inputmode="numeric" maxlength="6" required autocomplete="current-password" />
             <label for="orbisLoginPass" id="lblOrbisLoginPass">Enter PIN (4–6 digits)</label>
@@ -115,6 +121,16 @@
             <input type="password" id="orbisSignupPass" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required />
             <label for="orbisSignupPass" id="lblOrbisSignupPass">Set PIN (4–6 digits)</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisSignupTogglePass">Show</button>
+          </div>
+
+          <div class="orbis-otp-box hidden" id="orbisOtpBox">
+            <div class="orbis-otp-notice" id="orbisOtpNotice"></div>
+            <div class="orbis-field" style="margin-bottom:8px;">
+              <span class="orbis-field-icon">🔑</span>
+              <input type="text" id="orbisSignupOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+              <label for="orbisSignupOtp" id="lblOrbisSignupOtp">Enter 6-Digit Email OTP</label>
+              <button type="button" class="orbis-show-btn" id="btnOrbisResendOtp">Resend</button>
+            </div>
           </div>
 
           <div class="orbis-error hidden" id="orbisSignupError"></div>
@@ -554,6 +570,23 @@
                     <span class="help-text" data-si="⏱ විනාඩි 5ක් නිශ්ක්‍රීය නම් ස්වයංක්‍රීයව Logout වේ">⏱ Auto-logout: 5 minutes inactivity</span>
                   </div>
                 </form>
+                <div class="divider"></div>
+                <div class="sub-label" data-si="සැබෑ ඊමේල් OTP යැවීම (EmailJS - අමතර)">Real Email OTP Delivery (Optional Free EmailJS)</div>
+                <div class="form-row mt-8">
+                  <div class="form-group">
+                    <label for="inputEmailJsService">Service ID</label>
+                    <input type="text" id="inputEmailJsService" placeholder="service_xxxxxx" />
+                  </div>
+                  <div class="form-group">
+                    <label for="inputEmailJsTemplate">Template ID</label>
+                    <input type="text" id="inputEmailJsTemplate" placeholder="template_xxxxxx" />
+                  </div>
+                  <div class="form-group">
+                    <label for="inputEmailJsPublicKey">Public Key</label>
+                    <input type="text" id="inputEmailJsPublicKey" placeholder="Public Key" />
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnSaveEmailJs" data-si="EmailJS සුරකින්න">Save EmailJS OTP Settings</button>
               </div>
             </div>
 
