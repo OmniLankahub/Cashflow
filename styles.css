@@ -1677,9 +1677,21 @@ input:focus, select:focus {
 }
 
 @media (max-width: 768px) {
-  .sidebar { display: none; }
-  .main-wrap { margin-left: 0; }
-  .search-box { width: 170px; }
+  .sidebar {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 820;
+    transform: translateX(-105%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.28);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .main-wrap { margin-left: 0; width: 100%; max-width: 100vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2691,4 +2703,225 @@ input:focus, select:focus {
   }
   .orbis-sphere-lg { width: 96px; height: 96px; top: 14px; right: 18px; left: auto; }
   .orbis-sphere-md, .orbis-sphere-sm { display: none; }
+}
+
+/* ---------------- Comprehensive Mobile UI Polish ---------------- */
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.mobile-drawer-backdrop.hidden {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .topbar-utility {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .topbar-search {
+    flex: 1 1 150px;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  .topbar-utility-right {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .today-pill {
+    display: none;
+  }
+
+  .content-area {
+    padding: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpi-card,
+  .fin-kpi {
+    padding: 14px;
+  }
+
+  .kpi-value,
+  .fin-kpi-value {
+    font-size: 19px;
+  }
+
+  .seettu-groups-grid,
+  .settings-grid,
+  .round-mini-grid,
+  .form-row {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .filter-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-tabs .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .detail-topbar,
+  .round-summary-head,
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+  }
+
+  .round-summary-actions,
+  .detail-topbar .action-group {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table th,
+  table td {
+    padding: 9px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .slider-slide {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px 14px;
+    gap: 12px;
+  }
+
+  .slider-metrics {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .modal,
+  .modal-lg,
+  .modal-sm,
+  .modal-card {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 16px;
+  }
+
+  .launcher-inner {
+    padding: 18px 14px;
+  }
+
+  .launcher-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .launcher-card {
+    padding: 18px;
+  }
+
+  .orbis-stage {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .orbis-card {
+    border-radius: 20px;
+    margin: auto 0;
+  }
+
+  .orbis-welcome-panel {
+    padding: 20px 18px;
+  }
+
+  .orbis-welcome-title {
+    font-size: 24px;
+  }
+
+  .orbis-welcome-desc,
+  .orbis-welcome-foot {
+    display: none;
+  }
+
+  .orbis-form-panel {
+    padding: 22px 18px;
+  }
+
+  .orbis-form-title {
+    font-size: 22px;
+  }
+
+  .orbis-sphere-lg {
+    width: 72px;
+    height: 72px;
+    top: 12px;
+    right: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
 }

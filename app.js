@@ -2217,6 +2217,9 @@ function switchView(viewName) {
     logoutOrbisAuth(false);
     return;
   }
+  const sidebarEl = document.querySelector('.sidebar');
+  if (sidebarEl) sidebarEl.classList.remove('mobile-open');
+  if ($('mobileDrawerBackdrop')) $('mobileDrawerBackdrop').classList.add('hidden');
   state.activeView = viewName;
   const navHighlight =
     viewName === 'cheque-detail' ? 'cheques' :
@@ -2365,6 +2368,32 @@ function bindEvents() {
   $('btnHubLang').addEventListener('click', () => toggleLanguage());
   $('btnHubLogout').addEventListener('click', () => logoutOrbisAuth());
   $('btnTopLogout').addEventListener('click', () => logoutOrbisAuth());
+
+  if ($('btnMobileMenu')) {
+    $('btnMobileMenu').addEventListener('click', () => {
+      const sb = document.querySelector('.sidebar');
+      const bd = $('mobileDrawerBackdrop');
+      if (!sb || !bd) return;
+      const open = sb.classList.toggle('mobile-open');
+      bd.classList.toggle('hidden', !open);
+    });
+  }
+  if ($('mobileDrawerBackdrop')) {
+    $('mobileDrawerBackdrop').addEventListener('click', () => {
+      const sb = document.querySelector('.sidebar');
+      if (sb) sb.classList.remove('mobile-open');
+      $('mobileDrawerBackdrop').classList.add('hidden');
+    });
+  }
+  document.querySelectorAll('.sidebar button').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        const sb = document.querySelector('.sidebar');
+        if (sb) sb.classList.remove('mobile-open');
+        if ($('mobileDrawerBackdrop')) $('mobileDrawerBackdrop').classList.add('hidden');
+      }
+    });
+  });
 
   // Navigation
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
@@ -4905,19 +4934,13 @@ function applyOrbisAuthLanguage() {
   $('orbisDefaultHint').textContent = tr('Protected by Supabase Auth · 5m Auto-Logout', 'Supabase ආරක්ෂිත පිවිසුම · විනාඩි 5 Auto-Logout');
 
   $('orbisLoginTitle').textContent = tr('Sign in', 'පිවිසෙන්න');
-  $('orbisLoginSub').textContent = tr('Sign in with your Email OTP or Password', 'ඔබේ ඊමේල් OTP හෝ මුරපදයෙන් පිවිසෙන්න');
-  if ($('tabLoginOtp')) $('tabLoginOtp').textContent = tr('📧 Email OTP', '📧 ඊමේල් OTP');
-  if ($('tabLoginPass')) $('tabLoginPass').textContent = tr('🔑 Password', '🔑 මුරපදය');
+  $('orbisLoginSub').textContent = tr('Enter your registered email and password', 'ඔබේ ඊමේල් ලිපිනය සහ මුරපදය ඇතුළත් කරන්න');
   if ($('lblOrbisLoginEmail')) $('lblOrbisLoginEmail').textContent = tr('Email Address', 'ඊමේල් ලිපිනය');
   $('lblOrbisLoginPass').textContent = tr('Password', 'මුරපදය');
-  if ($('lblOrbisLoginOtp')) $('lblOrbisLoginOtp').textContent = tr('Enter Email OTP Code', 'ඊමේල් වෙත ආ OTP අංකය');
-  if ($('btnOrbisLoginResendOtp')) $('btnOrbisLoginResendOtp').textContent = tr('Resend', 'නැවත යවන්න');
   $('lblOrbisRemember').textContent = tr('Auto-logout after 5 min idle', 'විනාඩි 5ක් භාවිතා නොකළහොත් Auto-Logout');
-  $('orbisSubmitText').textContent = orbisLoginMode === 'password'
-    ? tr('Sign in', 'පිවිසෙන්න')
-    : (pendingLoginOtpEmail ? tr('Verify OTP & Sign in', 'OTP තහවුරු කර පිවිසෙන්න') : tr('Send Email OTP', 'ඊමේල් OTP යවන්න'));
+  $('orbisSubmitText').textContent = tr('Sign in', 'පිවිසෙන්න');
   $('lblOrbisNoAcc').textContent = tr('New user?', 'අලුත් පරිශීලකයෙක්ද?');
-  $('btnOrbisToSignup').textContent = tr('Create Account', 'ගිණුමක් සාදන්න');
+  $('btnOrbisToSignup').textContent = tr('Register with Email OTP', 'Email OTP මගින් ලියාපදිංචි වන්න');
 
   $('orbisSignupTitle').textContent = tr('Create Account', 'නව ගිණුමක් සාදන්න');
   $('orbisSignupSub').textContent = tr('Verify your real email with an OTP code to start', 'ආරම්භ කිරීමට ඔබේ සැබෑ ඊමේල් ලිපිනය OTP මගින් තහවුරු කරන්න');
@@ -5155,22 +5178,32 @@ function initOrbisAuth() {
     $('btnOrbisSignupTogglePass').textContent = show ? tr('Hide', 'සඟවන්න') : tr('Show', 'පෙන්වන්න');
   });
 
-  async function sendRealSupabaseOtp(email, displayName = '') {
+  async function sendRegistrationOtp(email, password, displayName = '') {
     const sb = getSupabaseClient();
     if (!sb) throw new Error('Supabase client failed to load. Check internet connection.');
     const redirectUrl = window.location.protocol.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
       : 'https://amilaniranjana5054-crypto.github.io/Cashflow/';
-    const opts = { shouldCreateUser: true, emailRedirectTo: redirectUrl };
-    if (displayName) opts.data = { display_name: displayName };
-    const { error } = await sb.auth.signInWithOtp({ email, options: opts });
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: { display_name: displayName }
+      }
+    });
     if (error) throw error;
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error(tr('This email is already registered. Please sign in instead.', 'මෙම ඊමේල් ලිපිනය දැනටමත් ලියාපදිංචි වී ඇත. Sign in වන්න.'));
+    }
+    return data;
   }
 
   $('formOrbisLogin').addEventListener('submit', async (e) => {
     e.preventDefault();
     const sb = getSupabaseClient();
     const email = ($('orbisLoginEmail')?.value || '').trim().toLowerCase();
+    const password = $('orbisLoginPass').value;
     const errEl = $('orbisLoginError');
     const formEl = $('formOrbisLogin');
 
@@ -5178,84 +5211,25 @@ function initOrbisAuth() {
       showOrbisFormError(formEl, errEl, tr('Please enter a valid email address.', 'නිවැරදි ඊමේල් ලිපිනයක් ඇතුළත් කරන්න.'));
       return;
     }
+    if (!password) {
+      showOrbisFormError(formEl, errEl, tr('Please enter your password.', 'කරුණාකර මුරපදය ඇතුළත් කරන්න.'));
+      return;
+    }
 
     errEl.classList.add('hidden');
-
-    if (orbisLoginMode === 'password') {
-      const password = $('orbisLoginPass').value;
-      if (!password) {
-        showOrbisFormError(formEl, errEl, tr('Please enter your password.', 'කරුණාකර මුරපදය ඇතුළත් කරන්න.'));
-        return;
-      }
-      $('orbisLoginSpinner').classList.remove('hidden');
-      $('orbisSubmitText').textContent = tr('Signing in...', 'පිවිසෙමින්...');
-      try {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        await completeSupabaseUnlock(data.user);
-      } catch (err) {
-        showOrbisFormError(formEl, errEl, err.message || tr('Sign in failed.', 'පිවිසීම අසාර්ථකයි.'));
-      } finally {
-        $('orbisLoginSpinner').classList.add('hidden');
-        applyOrbisAuthLanguage();
-      }
-      return;
-    }
-
-    // Real Email OTP Sign-In flow
-    if (pendingLoginOtpEmail !== email) {
-      $('orbisLoginSpinner').classList.remove('hidden');
-      $('orbisSubmitText').textContent = tr('Sending OTP...', 'OTP යවමින්...');
-      try {
-        await sendRealSupabaseOtp(email);
-        pendingLoginOtpEmail = email;
-        $('orbisLoginOtpBox').classList.remove('hidden');
-        $('orbisLoginOtpNotice').innerHTML = `${tr('A real verification code / link has been sent to', 'සැබෑ OTP කේතය / සබැඳිය ඔබේ ඊමේල් වෙත යැව්වා')}: <strong>${esc(email)}</strong>`;
-        applyOrbisAuthLanguage();
-        syncOrbisFieldLabels();
-        $('orbisLoginOtp').focus();
-      } catch (err) {
-        showOrbisFormError(formEl, errEl, err.message || tr('Failed to send OTP.', 'OTP යැවීම අසාර්ථකයි.'));
-      } finally {
-        $('orbisLoginSpinner').classList.add('hidden');
-        applyOrbisAuthLanguage();
-      }
-      return;
-    }
-
-    const token = ($('orbisLoginOtp')?.value || '').trim();
-    if (!token) {
-      showOrbisFormError(formEl, errEl, tr('Enter the OTP code sent to your email.', 'ඔබේ ඊමේල් වෙත ආ OTP අංකය ඇතුළත් කරන්න.'));
-      return;
-    }
-
     $('orbisLoginSpinner').classList.remove('hidden');
-    $('orbisSubmitText').textContent = tr('Verifying...', 'තහවුරු කරමින්...');
+    $('orbisSubmitText').textContent = tr('Signing in...', 'පිවිසෙමින්...');
     try {
-      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       await completeSupabaseUnlock(data.user);
     } catch (err) {
-      showOrbisFormError(formEl, errEl, err.message || tr('Invalid or expired OTP.', 'OTP අංකය වැරදියි හෝ කල් ඉකුත් වී ඇත.'));
+      showOrbisFormError(formEl, errEl, err.message || tr('Invalid email or password.', 'ඊමේල් ලිපිනය හෝ මුරපදය වැරදියි.'));
     } finally {
       $('orbisLoginSpinner').classList.add('hidden');
       applyOrbisAuthLanguage();
     }
   });
-
-  if ($('btnOrbisLoginResendOtp')) {
-    $('btnOrbisLoginResendOtp').addEventListener('click', async () => {
-      const email = ($('orbisLoginEmail')?.value || '').trim().toLowerCase();
-      if (!email.includes('@')) return;
-      try {
-        await sendRealSupabaseOtp(email);
-        pendingLoginOtpEmail = email;
-        showToast(tr('New OTP sent to your email inbox!', 'නව OTP කේතය ඔබේ ඊමේල් වෙත යැව්වා!'), 'success');
-      } catch (err) {
-        showToast(err.message || 'Could not resend OTP.', 'error');
-      }
-    });
-  }
 
   $('formOrbisSignup').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -5281,14 +5255,19 @@ function initOrbisAuth() {
       $('orbisSignupSpinner').classList.remove('hidden');
       $('orbisSignupSubmitText').textContent = tr('Sending OTP...', 'OTP යවමින්...');
       try {
-        await sendRealSupabaseOtp(email, name);
+        const res = await sendRegistrationOtp(email, password, name);
+        if (res?.session?.user) {
+          showToast(tr('Account created!', 'ගිණුම සාදන ලදී!'), 'success');
+          await completeSupabaseUnlock(res.session.user);
+          return;
+        }
         pendingSignupOtpEmail = email;
         $('orbisOtpBox').classList.remove('hidden');
-        $('orbisOtpNotice').innerHTML = `${tr('A real verification code / link has been sent to', 'සැබෑ OTP කේතය / සබැඳිය ඔබේ ඊමේල් වෙත යැව්වා')}: <strong>${esc(email)}</strong>`;
+        $('orbisOtpNotice').innerHTML = `${tr('Verification email sent to', 'තහවුරු කිරීමේ ඊමේල් පණිවිඩය යැව්වා')}: <strong>${esc(email)}</strong><div style="font-size:11.5px;margin-top:3px;">${tr('Enter the 6-digit OTP code from your email (or click the Confirm link in Gmail).', 'ඔබේ Gmail වෙත ආ අංක 6ක OTP කේතය දමන්න (හෝ Confirm link එක click කරන්න).')}</div>`;
         syncOrbisFieldLabels();
         $('orbisSignupOtp').focus();
       } catch (err) {
-        showOrbisFormError(formEl, errEl, err.message || tr('Failed to send OTP.', 'OTP යැවීම අසාර්ථකයි.'));
+        showOrbisFormError(formEl, errEl, err.message || tr('Failed to send registration OTP.', 'OTP යැවීම අසාර්ථකයි.'));
       } finally {
         $('orbisSignupSpinner').classList.add('hidden');
         applyOrbisAuthLanguage();
@@ -5305,10 +5284,8 @@ function initOrbisAuth() {
     $('orbisSignupSpinner').classList.remove('hidden');
     $('orbisSignupSubmitText').textContent = tr('Verifying...', 'තහවුරු කරමින්...');
     try {
-      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
       if (error) throw error;
-      // Set the user's chosen password & display name on their verified Supabase Auth account
-      await sb.auth.updateUser({ password, data: { display_name: name } });
       showToast(tr('Email verified & account created!', 'ඊමේල් තහවුරු කර ගිණුම සාදන ලදී!'), 'success');
       await completeSupabaseUnlock(data.user);
     } catch (err) {
@@ -5321,13 +5298,14 @@ function initOrbisAuth() {
 
   if ($('btnOrbisResendOtp')) {
     $('btnOrbisResendOtp').addEventListener('click', async () => {
-      const name = $('orbisSignupName').value.trim();
+      const sb = getSupabaseClient();
       const email = $('orbisSignupUser').value.trim().toLowerCase();
-      if (!email.includes('@')) return;
+      if (!sb || !email.includes('@')) return;
       try {
-        await sendRealSupabaseOtp(email, name);
+        const { error } = await sb.auth.resend({ type: 'signup', email });
+        if (error) throw error;
         pendingSignupOtpEmail = email;
-        showToast(tr('New OTP sent to your email inbox!', 'නව OTP කේතය ඔබේ ඊමේල් වෙත යැව්වා!'), 'success');
+        showToast(tr('New registration OTP sent to your email!', 'නව OTP කේතය ඔබේ ඊමේල් වෙත යැව්වා!'), 'success');
       } catch (err) {
         showToast(err.message || 'Could not resend OTP.', 'error');
       }

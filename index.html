@@ -52,15 +52,10 @@
 
       <!-- White Form Panel -->
       <div class="orbis-form-panel">
-        <!-- Sign In Form (Real Supabase Email OTP or Password) -->
+        <!-- Sign In Form (Email + Password) -->
         <form class="orbis-form" id="formOrbisLogin" autocomplete="on">
           <h1 class="orbis-form-title" id="orbisLoginTitle">Sign in</h1>
-          <p class="orbis-form-sub" id="orbisLoginSub">Sign in with your Email OTP or Password</p>
-
-          <div class="orbis-mode-tabs" id="orbisLoginModeTabs">
-            <button type="button" class="orbis-mode-tab active" data-login-mode="otp" id="tabLoginOtp">📧 Email OTP</button>
-            <button type="button" class="orbis-mode-tab" data-login-mode="password" id="tabLoginPass">🔑 Password</button>
-          </div>
+          <p class="orbis-form-sub" id="orbisLoginSub">Enter your registered email and password</p>
 
           <div class="orbis-field">
             <span class="orbis-field-icon">✉</span>
@@ -68,21 +63,11 @@
             <label for="orbisLoginEmail" id="lblOrbisLoginEmail">Email Address</label>
           </div>
 
-          <div class="orbis-field hidden" id="orbisLoginPassWrap">
+          <div class="orbis-field" id="orbisLoginPassWrap">
             <span class="orbis-field-icon">🔒</span>
-            <input type="password" id="orbisLoginPass" autocomplete="current-password" />
+            <input type="password" id="orbisLoginPass" required autocomplete="current-password" />
             <label for="orbisLoginPass" id="lblOrbisLoginPass">Password</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisTogglePass">Show</button>
-          </div>
-
-          <div class="orbis-otp-box hidden" id="orbisLoginOtpBox">
-            <div class="orbis-otp-notice" id="orbisLoginOtpNotice"></div>
-            <div class="orbis-field" style="margin-bottom:8px;">
-              <span class="orbis-field-icon">🔑</span>
-              <input type="text" id="orbisLoginOtp" inputmode="numeric" maxlength="8" autocomplete="one-time-code" />
-              <label for="orbisLoginOtp" id="lblOrbisLoginOtp">Enter Email OTP Code</label>
-              <button type="button" class="orbis-show-btn" id="btnOrbisLoginResendOtp">Resend</button>
-            </div>
           </div>
 
           <div class="orbis-form-options">
@@ -95,13 +80,13 @@
           <div class="orbis-error hidden" id="orbisLoginError"></div>
 
           <button type="submit" class="orbis-submit-btn" id="btnOrbisSubmit">
-            <span class="orbis-btn-text" id="orbisSubmitText">Send Email OTP</span>
+            <span class="orbis-btn-text" id="orbisSubmitText">Sign in</span>
             <span class="orbis-spinner hidden" id="orbisLoginSpinner"></span>
           </button>
 
           <div class="orbis-switch-line">
             <span id="lblOrbisNoAcc">New user?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Create Account</button>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Register with Email OTP</button>
           </div>
         </form>
 
@@ -290,9 +275,13 @@
       </div>
     </aside>
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="mobile-drawer-backdrop hidden" id="mobileDrawerBackdrop"></div>
+
     <!-- Main Content -->
     <div class="main-wrap">
       <div class="topbar-utility">
+        <button type="button" class="mobile-menu-btn" id="btnMobileMenu" aria-label="Open menu">☰</button>
         <div class="alert-banner hidden" id="urgentDepositBanner">
           <div class="alert-banner-content">
             <span class="alert-icon">⏰</span>
