@@ -86,14 +86,47 @@
 
           <div class="orbis-switch-line">
             <span id="lblOrbisNoAcc">New user?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Register with Email OTP</button>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Create Account</button>
           </div>
         </form>
 
-        <!-- Register with Real Email OTP Form -->
+        <!-- Quick PIN Unlock Form (After Login) -->
+        <form class="orbis-form hidden" id="formOrbisPin" autocomplete="off">
+          <h1 class="orbis-form-title" id="orbisPinTitle">Quick PIN</h1>
+          <p class="orbis-form-sub" id="orbisPinSub">Enter your 4–6 digit PIN to unlock your workspace</p>
+
+          <div class="orbis-account-pill">
+            <span class="orbis-account-icon">🔢</span>
+            <div class="orbis-account-meta">
+              <div class="orbis-account-name" id="orbisPinUserName">Owner</div>
+              <div class="orbis-account-email" id="orbisPinUserEmail"></div>
+            </div>
+          </div>
+
+          <div class="orbis-field">
+            <span class="orbis-field-icon">🔢</span>
+            <input type="password" id="orbisQuickPin" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required />
+            <label for="orbisQuickPin" id="lblOrbisQuickPin">Enter PIN (4–6 digits)</label>
+            <button type="button" class="orbis-show-btn" id="btnOrbisToggleQuickPin">Show</button>
+          </div>
+
+          <div class="orbis-error hidden" id="orbisPinError"></div>
+
+          <button type="submit" class="orbis-submit-btn" id="btnOrbisPinSubmit">
+            <span class="orbis-btn-text" id="orbisPinSubmitText">Unlock with PIN</span>
+            <span class="orbis-spinner hidden" id="orbisPinSpinner"></span>
+          </button>
+
+          <div class="orbis-switch-line">
+            <span id="lblOrbisPinSwitch">Different user or forgot PIN?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisPinSwitchUser">Sign Out / Use Password</button>
+          </div>
+        </form>
+
+        <!-- Register Account Form -->
         <form class="orbis-form hidden" id="formOrbisSignup" autocomplete="off">
           <h1 class="orbis-form-title" id="orbisSignupTitle">Create Account</h1>
-          <p class="orbis-form-sub" id="orbisSignupSub">Verify your real email with an OTP code to start</p>
+          <p class="orbis-form-sub" id="orbisSignupSub">Create your private ChequeFlow &amp; Seettu account</p>
 
           <div class="orbis-field">
             <span class="orbis-field-icon">👤</span>
@@ -559,6 +592,20 @@
                   <div class="btn-row">
                     <button type="submit" class="btn btn-primary" id="btnSavePinSettings" data-si="මුරපදය යාවත්කාලීන කරන්න">Update Password</button>
                     <span class="help-text" data-si="⏱ විනාඩි 5ක් නිශ්ක්‍රීය නම් ස්වයංක්‍රීයව Logout වේ">⏱ Auto-logout: 5 minutes inactivity</span>
+                  </div>
+                </form>
+                <div class="divider"></div>
+                <form id="formSetQuickPin">
+                  <div class="sub-label" data-si="ඉක්මන් PIN පිවිසුම (අංක 4–6)">Quick Unlock PIN (4–6 digits)</div>
+                  <p class="help-text mt-4" data-si="පිවිසුණු පසු ඊළඟ වතාවේ සිට PIN අංකයෙන් ඉක්මනින් Unlock කළ හැක">Once set, locking or 5-min idle will ask for this PIN instead of full email login</p>
+                  <div class="form-row mt-8">
+                    <div class="form-group">
+                      <label for="secQuickPin" data-si="PIN අංකය (අංක 4–6)">Quick PIN (4–6 digits)</label>
+                      <input type="password" id="secQuickPin" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="e.g. 2580" required />
+                    </div>
+                    <div class="form-group align-end">
+                      <button type="submit" class="btn btn-success" id="btnSaveQuickPin" data-si="Quick PIN සුරකින්න">Save Quick PIN</button>
+                    </div>
                   </div>
                 </form>
               </div>

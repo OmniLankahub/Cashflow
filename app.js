@@ -197,11 +197,15 @@ async function loadDb() {
   const sb = getSupabaseClient();
   if (sb) {
     try {
-      const { data, error } = await sb
+      const queryPromise = sb
         .from('user_workspaces')
         .select('data')
         .eq('user_id', currentAuthUser.id)
         .maybeSingle();
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Supabase load timeout')), 6000)
+      );
+      const { data, error } = await Promise.race([queryPromise, timeoutPromise]);
 
       if (error) throw error;
       if (data && data.data) {
@@ -4940,10 +4944,10 @@ function applyOrbisAuthLanguage() {
   $('lblOrbisRemember').textContent = tr('Auto-logout after 5 min idle', 'විනාඩි 5ක් භාවිතා නොකළහොත් Auto-Logout');
   $('orbisSubmitText').textContent = tr('Sign in', 'පිවිසෙන්න');
   $('lblOrbisNoAcc').textContent = tr('New user?', 'අලුත් පරිශීලකයෙක්ද?');
-  $('btnOrbisToSignup').textContent = tr('Register with Email OTP', 'Email OTP මගින් ලියාපදිංචි වන්න');
+  $('btnOrbisToSignup').textContent = tr('Create Account', 'ගිණුමක් සාදන්න');
 
   $('orbisSignupTitle').textContent = tr('Create Account', 'නව ගිණුමක් සාදන්න');
-  $('orbisSignupSub').textContent = tr('Verify your real email with an OTP code to start', 'ආරම්භ කිරීමට ඔබේ සැබෑ ඊමේල් ලිපිනය OTP මගින් තහවුරු කරන්න');
+  $('orbisSignupSub').textContent = tr('Create your private ChequeFlow & Seettu account', 'ඔබේ පුද්ගලික ChequeFlow සහ සීට්ටු ගිණුම සාදන්න');
   $('lblOrbisSignupName').textContent = tr('Business / Owner Name', 'ව්‍යාපාරයේ / හිමිකරුගේ නම');
   $('lblOrbisSignupUser').textContent = tr('Email Address', 'ඊමේල් ලිපිනය');
   $('lblOrbisSignupPass').textContent = tr('Set Password (min 6 chars)', 'මුරපදය සකසන්න (අකුරු 6+)');
@@ -4951,9 +4955,18 @@ function applyOrbisAuthLanguage() {
   if ($('btnOrbisResendOtp')) $('btnOrbisResendOtp').textContent = tr('Resend', 'නැවත යවන්න');
   $('orbisSignupSubmitText').textContent = pendingSignupOtpEmail
     ? tr('Verify OTP & Create Account', 'OTP තහවුරු කර ගිණුම සාදන්න')
-    : tr('Send Email OTP', 'ඊමේල් OTP යවන්න');
+    : tr('Create Account', 'ගිණුම සාදන්න');
   $('lblOrbisHaveAcc').textContent = tr('Already have an account?', 'දැනටමත් ගිණුමක් තිබේද?');
   $('btnOrbisToLogin').textContent = tr('Sign in', 'පිවිසෙන්න');
+
+  if ($('orbisPinTitle')) {
+    $('orbisPinTitle').textContent = tr('Quick PIN', 'ඉක්මන් PIN');
+    $('orbisPinSub').textContent = tr('Enter your 4–6 digit PIN to unlock your workspace', 'ඔබේ පද්ධතිය විවෘත කිරීමට අංක 4–6 PIN අංකය ඇතුළත් කරන්න');
+    $('lblOrbisQuickPin').textContent = tr('Enter PIN (4–6 digits)', 'PIN අංකය (අංක 4–6)');
+    $('orbisPinSubmitText').textContent = tr('Unlock with PIN', 'PIN වලින් විවෘත කරන්න');
+    $('lblOrbisPinSwitch').textContent = tr('Different user or forgot PIN?', 'වෙනත් ගිණුමක් හෝ PIN අමතකද?');
+    $('btnOrbisPinSwitchUser').textContent = tr('Sign Out / Use Password', 'Sign Out / මුරපදය භාවිතා කරන්න');
+  }
 }
 
 function syncOrbisFieldLabels() {
@@ -5057,29 +5070,104 @@ function animateOrbisLiquidWave(toSignup) {
   orbisWaveAnimId = requestAnimationFrame(step);
 }
 
-async function completeSupabaseUnlock(user) {
-  currentAuthUser = user;
-  recordOrbisActivity(true);
-  resetOtpStates();
-  await loadDb();
-  applyStaticLanguage();
+const ORBIS_PIN_LOCKED_KEY = 'chequeflow_pin_locked';
+let isUnlockingAuth = false;
 
-  const gate = $('authGate');
-  gate.classList.add('is-leaving');
-  setTimeout(async () => {
-    gate.classList.add('hidden');
-    gate.classList.remove('is-leaving');
-    showBusinessLauncher();
-    await autoClearEndOfDayDepositedCheques();
-  }, 340);
+async function hashQuickPin(pin, userId) {
+  const input = `${userId}:${String(pin || '').trim()}`;
+  if (window.crypto?.subtle) {
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
 }
 
-async function logoutOrbisAuth(dueToInactivity = false) {
+function getUserPinHash(userId) {
+  if (!userId) return '';
+  return localStorage.getItem('chequeflow_pin_' + userId) || '';
+}
+
+async function setUserPinHash(userId, pin) {
+  if (!userId) return;
+  const hashed = await hashQuickPin(pin, userId);
+  localStorage.setItem('chequeflow_pin_' + userId, hashed);
+}
+
+function showQuickPinScreen(user, dueToInactivity = false) {
+  if (!user) return;
+  currentAuthUser = user;
+  localStorage.setItem(ORBIS_PIN_LOCKED_KEY, '1');
+  state.businessMode = null;
+  state.activeChequeId = null;
+  state.activeSeettuGroupId = null;
+  $('appShell').classList.add('hidden');
+  $('businessLauncher').classList.add('hidden');
+  $('authGate').classList.remove('hidden', 'is-leaving');
+  $('formOrbisLogin').classList.add('hidden');
+  $('formOrbisSignup').classList.add('hidden');
+  if ($('formOrbisPin')) $('formOrbisPin').classList.remove('hidden');
+  if ($('orbisPinUserName')) $('orbisPinUserName').textContent = user.user_metadata?.display_name || tr('Owner', 'හිමිකරු');
+  if ($('orbisPinUserEmail')) $('orbisPinUserEmail').textContent = user.email || '';
+  if ($('orbisQuickPin')) $('orbisQuickPin').value = '';
+  syncOrbisFieldLabels();
+  applyOrbisAuthLanguage();
+
+  const pinErr = $('orbisPinError');
+  if (pinErr) {
+    if (dueToInactivity) {
+      pinErr.textContent = tr('Auto-locked after 5 minutes of inactivity. Enter PIN.', 'විනාඩි 5ක් නිශ්ක්‍රීය නිසා අගුළු දැමුණා. PIN ඇතුළත් කරන්න.');
+      pinErr.classList.remove('hidden');
+    } else {
+      pinErr.classList.add('hidden');
+    }
+  }
+  setTimeout(() => $('orbisQuickPin')?.focus(), 80);
+}
+
+async function completeSupabaseUnlock(user) {
+  if (!user || isUnlockingAuth) return;
+  if (currentAuthUser?.id === user.id && $('authGate')?.classList.contains('hidden')) return;
+  isUnlockingAuth = true;
+  try {
+    currentAuthUser = user;
+    localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
+    recordOrbisActivity(true);
+    await loadDb();
+    applyStaticLanguage();
+
+    const gate = $('authGate');
+    gate.classList.add('is-leaving');
+    setTimeout(async () => {
+      resetOtpStates();
+      if ($('formOrbisPin')) $('formOrbisPin').classList.add('hidden');
+      $('formOrbisLogin').classList.remove('hidden');
+      gate.classList.add('hidden');
+      gate.classList.remove('is-leaving');
+      showBusinessLauncher();
+      await autoClearEndOfDayDepositedCheques();
+    }, 340);
+  } finally {
+    isUnlockingAuth = false;
+  }
+}
+
+async function logoutOrbisAuth(dueToInactivity = false, forceFullSignOut = false) {
+  if (!forceFullSignOut && currentAuthUser && getUserPinHash(currentAuthUser.id)) {
+    showQuickPinScreen(currentAuthUser, dueToInactivity);
+    return;
+  }
+
   const sb = getSupabaseClient();
   if (sb) {
     try { await sb.auth.signOut(); } catch { /* ignore */ }
   }
   currentAuthUser = null;
+  localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
   localStorage.removeItem(ORBIS_ACTIVITY_KEY);
   state.businessMode = null;
   state.activeChequeId = null;
@@ -5091,6 +5179,9 @@ async function logoutOrbisAuth(dueToInactivity = false) {
   $('appShell').classList.add('hidden');
   $('businessLauncher').classList.add('hidden');
   $('authGate').classList.remove('hidden', 'is-leaving');
+  if ($('formOrbisPin')) $('formOrbisPin').classList.add('hidden');
+  $('formOrbisLogin').classList.remove('hidden');
+  $('formOrbisSignup').classList.add('hidden');
   if ($('orbisLoginPass')) $('orbisLoginPass').value = '';
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
@@ -5340,6 +5431,72 @@ function initOrbisAuth() {
     });
   }
 
+  if ($('formSetQuickPin')) {
+    $('formSetQuickPin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentAuthUser) return;
+      const pin = ($('secQuickPin')?.value || '').trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        showToast(tr('Quick PIN must be 4–6 digits (numbers only).', 'Quick PIN අංකය ඉලක්කම් 4–6ක් විය යුතුය.'), 'error');
+        return;
+      }
+      await setUserPinHash(currentAuthUser.id, pin);
+      $('secQuickPin').value = '';
+      showToast(tr('Quick PIN saved! Next time you can unlock with this PIN.', 'Quick PIN සුරැකුණා! ඊළඟ වතාවේ සිට PIN වලින් පිවිසිය හැක.'), 'success');
+    });
+  }
+
+  if ($('btnOrbisToggleQuickPin')) {
+    $('btnOrbisToggleQuickPin').addEventListener('click', () => {
+      const inp = $('orbisQuickPin');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      $('btnOrbisToggleQuickPin').textContent = show ? tr('Hide', 'සඟවන්න') : tr('Show', 'පෙන්වන්න');
+    });
+  }
+
+  if ($('btnOrbisPinSwitchUser')) {
+    $('btnOrbisPinSwitchUser').addEventListener('click', () => logoutOrbisAuth(false, true));
+  }
+
+  if ($('formOrbisPin')) {
+    $('formOrbisPin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sb = getSupabaseClient();
+      const pin = ($('orbisQuickPin')?.value || '').trim();
+      const errEl = $('orbisPinError');
+      const formEl = $('formOrbisPin');
+
+      if (!currentAuthUser || !/^\d{4,6}$/.test(pin)) {
+        showOrbisFormError(formEl, errEl, tr('Enter your 4–6 digit PIN.', 'අංක 4–6 PIN අංකය ඇතුළත් කරන්න.'));
+        return;
+      }
+
+      const expectedHash = getUserPinHash(currentAuthUser.id);
+      const enteredHash = await hashQuickPin(pin, currentAuthUser.id);
+      if (!expectedHash || enteredHash !== expectedHash) {
+        showOrbisFormError(formEl, errEl, tr('Incorrect PIN. Try again or use Password.', 'PIN අංකය වැරදියි. නැවත උත්සාහ කරන්න.'));
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      $('orbisPinSpinner').classList.remove('hidden');
+      $('orbisPinSubmitText').textContent = tr('Unlocking...', 'විවෘත වෙමින්...');
+      try {
+        const { data } = await sb.auth.getSession();
+        if (!data?.session?.user) {
+          showToast(tr('Session expired. Please sign in with Password.', 'Session කල් ඉකුත් වී ඇත. මුරපදයෙන් පිවිසෙන්න.'), 'info');
+          await logoutOrbisAuth(false, true);
+          return;
+        }
+        await completeSupabaseUnlock(data.session.user);
+      } finally {
+        $('orbisPinSpinner').classList.add('hidden');
+        applyOrbisAuthLanguage();
+      }
+    });
+  }
+
   setLoginMode('otp');
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
@@ -5354,13 +5511,14 @@ function initOrbisAuth() {
 
   const sb = getSupabaseClient();
   if (sb) {
-    sb.auth.onAuthStateChange(async (event, session) => {
+    sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        if (currentAuthUser) await logoutOrbisAuth(false);
+        if (currentAuthUser) setTimeout(() => logoutOrbisAuth(false), 0);
         return;
       }
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user && !currentAuthUser) {
-        await completeSupabaseUnlock(session.user);
+        // Defer outside onAuthStateChange so supabase-js v2 auth lock is released before DB queries
+        setTimeout(() => completeSupabaseUnlock(session.user), 0);
       }
     });
 
@@ -5368,8 +5526,13 @@ function initOrbisAuth() {
       const { data } = await sb.auth.getSession();
       const session = data?.session;
       if (session?.user) {
+        const hasPin = !!getUserPinHash(session.user.id);
+        const isLocked = localStorage.getItem(ORBIS_PIN_LOCKED_KEY) === '1';
         if (isOrbisInactiveExpired()) {
-          await logoutOrbisAuth(true);
+          if (hasPin) showQuickPinScreen(session.user, true);
+          else await logoutOrbisAuth(true, true);
+        } else if (isLocked && hasPin) {
+          showQuickPinScreen(session.user, false);
         } else {
           await completeSupabaseUnlock(session.user);
         }
