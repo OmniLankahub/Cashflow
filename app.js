@@ -12,6 +12,7 @@ const state = {
       lang: localStorage.getItem('chequeflow_lang') || 'en'
     },
     customers: [],
+    seettuCustomers: [],
     cheques: [],
     seettuGroups: []
   },
@@ -241,7 +242,7 @@ function buildBiddingSeettuDemoGroups(t = todayIso(), nowIso = new Date().toISOS
     const installment = rental;
     const pot = installment * memberCount;
     const startDate = addMonthsIso(t, startOffsetMonths);
-    const custPool = ['cust_demo1', 'cust_demo4', 'cust_demo6', 'cust_demo8', 'cust_demo2', 'cust_demo7', 'cust_demo1', 'cust_demo3', 'cust_demo4', 'cust_demo6'];
+    const custPool = ['scust_demo1', 'scust_demo2', 'scust_demo3', 'scust_demo4', 'scust_demo5', 'scust_demo6', 'scust_demo7', 'scust_demo8', 'scust_demo9', 'scust_demo10'];
     const members = Array.from({ length: memberCount }, (_, i) => ({
       slotNo: i + 1,
       customerId: custPool[i % custPool.length],
@@ -329,6 +330,57 @@ function normalizeDb(data) {
   if (hasOnlyLegacyDemoSeettu) {
     seettuGroups = buildBiddingSeettuDemoGroups();
   }
+
+  const cheques = Array.isArray(data.cheques) ? data.cheques : [];
+  const chequeCustIds = new Set(cheques.map((c) => c.customerId).filter(Boolean));
+  const rawCustomers = Array.isArray(data.customers) ? data.customers : [];
+  const pdCustomers = [];
+  const seettuCustomers = Array.isArray(data.seettuCustomers) ? [...data.seettuCustomers] : [];
+  const seettuCustById = new Map(seettuCustomers.map((c) => [c.id, c]));
+
+  for (const c of rawCustomers) {
+    if ((c.bizType === 'seettu' || c.notes === 'Added via Seettu') && !chequeCustIds.has(c.id)) {
+      if (!seettuCustById.has(c.id)) {
+        const sc = { ...c, bizType: 'seettu' };
+        seettuCustomers.push(sc);
+        seettuCustById.set(sc.id, sc);
+      }
+    } else {
+      pdCustomers.push({ ...c, bizType: 'cheques' });
+    }
+  }
+
+  // Ensure no Seettu slot points to a PD Cheque customer ID
+  const pdById = new Map(pdCustomers.map((c) => [c.id, c]));
+  const clonedMap = new Map();
+  for (const g of seettuGroups) {
+    for (const m of (g.members || [])) {
+      if (!m.customerId) continue;
+      if (seettuCustById.has(m.customerId)) continue;
+      if (pdById.has(m.customerId)) {
+        if (!clonedMap.has(m.customerId)) {
+          const orig = pdById.get(m.customerId);
+          const cloned = {
+            id: 'scust_' + orig.id,
+            name: orig.name,
+            phone: orig.phone || '',
+            nic: orig.nic || '',
+            business: orig.business || '',
+            address: orig.address || '',
+            notes: '',
+            blacklisted: false,
+            bizType: 'seettu',
+            createdAt: orig.createdAt || new Date().toISOString()
+          };
+          seettuCustomers.push(cloned);
+          seettuCustById.set(cloned.id, cloned);
+          clonedMap.set(m.customerId, cloned.id);
+        }
+        m.customerId = clonedMap.get(m.customerId);
+      }
+    }
+  }
+
   state.db = {
     version: data.version || 1,
     settings: {
@@ -338,8 +390,9 @@ function normalizeDb(data) {
       customBanks: Array.isArray(data.settings?.customBanks) ? data.settings.customBanks : [],
       lang: data.settings?.lang || localStorage.getItem('chequeflow_lang') || 'en'
     },
-    customers: Array.isArray(data.customers) ? data.customers : [],
-    cheques: Array.isArray(data.cheques) ? data.cheques : [],
+    customers: pdCustomers,
+    seettuCustomers,
+    cheques,
     seettuGroups
   };
 }
@@ -384,8 +437,35 @@ function setSyncStatus(ok, text) {
 }
 
 /* ---------------- Domain Calculations ---------------- */
-function getCustomer(customerId) {
-  return state.db.customers.find((c) => c.id === customerId) || null;
+function getCustomer(customerId, bizOpt = null) {
+  if (!customerId) return null;
+  const mode = bizOpt || state.businessMode;
+  if (mode === 'seettu') {
+    return (state.db.seettuCustomers || []).find((c) => c.id === customerId) || null;
+  }
+  if (mode === 'cheques') {
+    return (state.db.customers || []).find((c) => c.id === customerId) || null;
+  }
+  return (state.db.customers || []).find((c) => c.id === customerId)
+    || (state.db.seettuCustomers || []).find((c) => c.id === customerId)
+    || null;
+}
+
+function getSeettuMemberStats(customerId) {
+  let groupCount = 0;
+  let wonCount = 0;
+  let unpaidDue = 0;
+  for (const g of (state.db.seettuGroups || [])) {
+    const gs = getSeettuGroupStats(g);
+    for (const m of (g.members || [])) {
+      if (m.customerId === customerId) {
+        groupCount++;
+        if ((g.rounds || []).some((r) => r.winnerSlotNo === m.slotNo)) wonCount++;
+        unpaidDue += gs.unpaidDueItems.filter((x) => x.member.slotNo === m.slotNo).reduce((s, x) => s + x.balance, 0);
+      }
+    }
+  }
+  return { groupCount, wonCount, unpaidDue };
 }
 
 function getChequeHoldingDays(dealDate, chequeDate) {
@@ -684,7 +764,9 @@ function updateNavBadgesAndBanner() {
     retBadge.classList.add('hidden');
   }
 
-  $('navCustomerBadge').textContent = state.db.customers.length;
+  $('navCustomerBadge').textContent = state.businessMode === 'seettu'
+    ? (state.db.seettuCustomers || []).length
+    : state.db.customers.length;
 
   const seettuGroups = state.db.seettuGroups || [];
   let seettuDueCount = 0;
@@ -1209,6 +1291,69 @@ function renderReturnsView() {
 
 function renderCustomersTable() {
   const q = state.searchQuery.trim().toLowerCase();
+  const isSeettu = state.businessMode === 'seettu';
+  if ($('customerRiskTabs')) $('customerRiskTabs').classList.toggle('hidden', isSeettu);
+  if ($('btnAddCustomerTop')) {
+    $('btnAddCustomerTop').textContent = isSeettu
+      ? tr('+ Add Seettu Member', '+ සීට්ටු සාමාජිකයෙක් එක් කරන්න')
+      : tr('+ Add Customer', '+ ගනුදෙනුකරුවෙක් එක් කරන්න');
+  }
+
+  if (isSeettu) {
+    const sList = (state.db.seettuCustomers || [])
+      .map((cust) => ({ cust, ms: getSeettuMemberStats(cust.id) }))
+      .filter(({ cust }) => {
+        if (!q) return true;
+        const hay = `${cust.name} ${cust.phone || ''} ${cust.nic || ''} ${cust.business || ''} ${cust.address || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => b.ms.unpaidDue - a.ms.unpaidDue || a.cust.name.localeCompare(b.cust.name));
+
+    if (sList.length === 0) {
+      $('customersTableWrap').innerHTML = `<div class="empty-state">${tr('No Seettu members yet. Click + Add Seettu Member or add members inside a Seettu group.', 'තවම සීට්ටු සාමාජිකයන් නැත. + සීට්ටු සාමාජිකයෙක් එක් කරන්න click කරන්න.')}</div>`;
+      return;
+    }
+
+    $('customersTableWrap').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>${tr('Seettu Member', 'සීට්ටු සාමාජිකයා')}</th>
+            <th>${tr('Phone & NIC', 'දුරකථන / ජා.හැ.අ')}</th>
+            <th class="num">${tr('Seettu Groups', 'සීට්ටු ගණන')}</th>
+            <th class="num">${tr('Won Rounds', 'දිනූ වට')}</th>
+            <th class="num">${tr('Unpaid Warikaya', 'නොගෙවූ වාරික')}</th>
+            <th class="num">${tr('Actions', 'ක්‍රියා')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sList.map(({ cust, ms }) => `
+            <tr>
+              <td>
+                <button class="link-entity" data-action="view-customer" data-id="${esc(cust.id)}">${esc(cust.name)}</button>
+                ${cust.business ? `<div class="text-muted" style="font-size:12px;">${esc(cust.business)}</div>` : ''}
+              </td>
+              <td>
+                <div>${esc(cust.phone || '—')}</div>
+                ${cust.nic ? `<div class="text-muted" style="font-size:11.5px;">NIC: ${esc(cust.nic)}</div>` : ''}
+              </td>
+              <td class="num">${ms.groupCount}</td>
+              <td class="num text-green">${ms.wonCount}</td>
+              <td class="num ${ms.unpaidDue > 0 ? 'text-red' : ''}">${fmtShortMoney(ms.unpaidDue)}</td>
+              <td class="num">
+                <div class="action-group">
+                  <button class="btn btn-xs btn-outline" data-action="view-customer" data-id="${esc(cust.id)}">Profile</button>
+                  <button class="btn btn-xs btn-outline" data-action="edit-customer" data-id="${esc(cust.id)}">Edit</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    return;
+  }
+
   const list = state.db.customers
     .map((cust) => ({ cust, stats: getCustomerStats(cust.id) }))
     .filter(({ cust, stats }) => {
@@ -2054,10 +2199,14 @@ function openRecoveryModal(chequeId) {
 function openCustomerModal(editId = null) {
   $('formCustomer').reset();
   $('customerEditId').value = editId || '';
+  const isSeettu = state.businessMode === 'seettu';
+  const blkRow = $('custBlacklisted')?.closest('.form-group');
+  if (blkRow) blkRow.classList.toggle('hidden', isSeettu);
+
   if (editId) {
     const cust = getCustomer(editId);
     if (!cust) return;
-    $('modalCustomerTitle').textContent = 'Edit Customer';
+    $('modalCustomerTitle').textContent = isSeettu ? tr('Edit Seettu Member', 'සීට්ටු සාමාජිකයා සංස්කරණය') : 'Edit Customer';
     $('custName').value = cust.name;
     $('custPhone').value = cust.phone;
     $('custNic').value = cust.nic || '';
@@ -2066,14 +2215,80 @@ function openCustomerModal(editId = null) {
     $('custNotes').value = cust.notes || '';
     $('custBlacklisted').checked = !!cust.blacklisted;
   } else {
-    $('modalCustomerTitle').textContent = 'Add Customer';
+    $('modalCustomerTitle').textContent = isSeettu ? tr('Add Seettu Member', 'නව සීට්ටු සාමාජිකයා') : 'Add Customer';
   }
   openModal('modalCustomer');
 }
 
 function openCustomerProfile(customerId) {
+  const isSeettu = state.businessMode === 'seettu';
   const cust = getCustomer(customerId);
   if (!cust) return;
+
+  if (isSeettu) {
+    const ms = getSeettuMemberStats(customerId);
+    const seettuRows = [];
+    for (const g of (state.db.seettuGroups || [])) {
+      for (const m of (g.members || [])) {
+        if (m.customerId === customerId) {
+          const gs = getSeettuGroupStats(g);
+          const unpaid = gs.unpaidDueItems.filter((x) => x.member.slotNo === m.slotNo).reduce((s, x) => s + x.balance, 0);
+          const wonRound = (g.rounds || []).find((r) => r.winnerSlotNo === m.slotNo);
+          seettuRows.push({ g, m, unpaid, wonRound });
+        }
+      }
+    }
+
+    $('profileCustomerTitle').textContent = cust.name;
+    $('profileCustomerBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:17px;">${esc(cust.name)}</strong>
+          <div class="text-muted" style="margin-top:4px;">
+            Phone: <strong>${esc(cust.phone || '—')}</strong>
+            ${cust.nic ? ` · NIC: ${esc(cust.nic)}` : ''}
+            ${cust.business ? ` · Business: ${esc(cust.business)}` : ''}
+          </div>
+          ${cust.address ? `<div class="text-muted" style="font-size:12.5px;">Address: ${esc(cust.address)}</div>` : ''}
+          ${cust.notes ? `<div class="text-muted" style="font-size:12.5px;">Notes: ${esc(cust.notes)}</div>` : ''}
+        </div>
+        <div class="action-group">
+          <button class="btn btn-sm btn-outline" id="btnProfileEditCustomer">Edit Info</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid mt-16">
+        <div class="kpi-card">
+          <div class="kpi-label">Seettu Slots</div>
+          <div class="kpi-value" style="font-size:17px;">${ms.groupCount}</div>
+          <div class="kpi-sub">Assigned slots</div>
+        </div>
+        <div class="kpi-card kpi-success">
+          <div class="kpi-label">Won Rounds</div>
+          <div class="kpi-value text-green" style="font-size:17px;">${ms.wonCount}</div>
+          <div class="kpi-sub">Payouts won</div>
+        </div>
+        <div class="kpi-card ${ms.unpaidDue > 0 ? 'kpi-danger' : ''}">
+          <div class="kpi-label">Unpaid Warikaya</div>
+          <div class="kpi-value ${ms.unpaidDue > 0 ? 'text-red' : ''}" style="font-size:17px;">${fmtShortMoney(ms.unpaidDue)}</div>
+          <div class="kpi-sub">Current due balance</div>
+        </div>
+      </div>
+
+      <h4 class="mt-16 mb-8">Seettu Participation</h4>
+      ${seettuRows.length === 0
+        ? '<div class="text-muted" style="font-size:13px;">Not assigned to any Seettu slot yet.</div>'
+        : `<div class="table-wrap"><table><thead><tr><th>Seettu Group</th><th>Slot / Turn</th><th class="num">Installment</th><th class="num">Unpaid Due</th><th>Status</th></tr></thead><tbody>${seettuRows.map(({ g, m, unpaid, wonRound }) => `<tr><td><strong>${esc(fmtSeettuTitle(g.name))}</strong></td><td>Slot #${m.slotNo} (Turn #${m.turnNo})</td><td class="num">${fmtShortMoney(g.installmentAmount)}</td><td class="num ${unpaid > 0 ? 'text-red' : ''}"><strong>${fmtShortMoney(unpaid)}</strong></td><td>${wonRound ? `<span class="chip chip-cleared">Won R${wonRound.roundNo}</span>` : '<span class="chip chip-holding">Waiting</span>'}${m.securityCheque ? ' <span class="chip chip-upcoming">PD Sec.</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`}
+    `;
+
+    $('btnProfileEditCustomer').onclick = () => {
+      closeModal('modalCustomerProfile');
+      openCustomerModal(customerId);
+    };
+    openModal('modalCustomerProfile');
+    return;
+  }
+
   const stats = getCustomerStats(customerId);
   const cheques = state.db.cheques
     .filter((c) => c.customerId === customerId)
@@ -2125,23 +2340,6 @@ function openCustomerProfile(customerId) {
         <div class="kpi-sub">Current owed balance</div>
       </div>
     </div>
-
-    <h4 class="mt-16 mb-8">Seettu Participation</h4>
-    ${(() => {
-      const seettuRows = [];
-      for (const g of (state.db.seettuGroups || [])) {
-        for (const m of (g.members || [])) {
-          if (m.customerId === customerId) {
-            const gs = getSeettuGroupStats(g);
-            const unpaid = gs.unpaidDueItems.filter((x) => x.member.slotNo === m.slotNo).reduce((s, x) => s + x.balance, 0);
-            const wonRound = (g.rounds || []).find((r) => r.winnerSlotNo === m.slotNo);
-            seettuRows.push({ g, m, unpaid, wonRound });
-          }
-        }
-      }
-      if (seettuRows.length === 0) return '<div class="text-muted" style="font-size:13px;">Not in any Seettu group yet.</div>';
-      return `<div class="table-wrap"><table><thead><tr><th>Seettu Group</th><th>Slot / Turn</th><th class="num">Installment</th><th class="num">Unpaid Due</th><th>Status</th></tr></thead><tbody>${seettuRows.map(({ g, m, unpaid, wonRound }) => `<tr><td><strong>${esc(g.name)}</strong></td><td>Slot #${m.slotNo} (Turn #${m.turnNo})</td><td class="num">${fmtShortMoney(g.installmentAmount)}</td><td class="num ${unpaid > 0 ? 'text-red' : ''}"><strong>${fmtShortMoney(unpaid)}</strong></td><td>${wonRound ? `<span class="chip chip-cleared">Won R${wonRound.roundNo}</span>` : '<span class="chip chip-holding">Waiting</span>'}${m.securityCheque ? ' <span class="chip chip-upcoming">PD Sec.</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
-    })()}
 
     <h4 class="mt-16 mb-8">Cheque History</h4>
     ${cheques.length === 0 ? '<div class="empty-state">No cheques for this customer yet.</div>' : `
@@ -2731,11 +2929,22 @@ function bindEvents() {
     if (editId) {
       const cust = getCustomer(editId);
       if (cust) Object.assign(cust, payload);
-      showToast('Customer updated!', 'success');
+      showToast(state.businessMode === 'seettu' ? 'Seettu member updated!' : 'Customer updated!', 'success');
+    } else if (state.businessMode === 'seettu') {
+      if (!Array.isArray(state.db.seettuCustomers)) state.db.seettuCustomers = [];
+      state.db.seettuCustomers.push({
+        id: uid('scust'),
+        ...payload,
+        blacklisted: false,
+        bizType: 'seettu',
+        createdAt: new Date().toISOString()
+      });
+      showToast('Seettu member added!', 'success');
     } else {
       state.db.customers.push({
         id: uid('cust'),
         ...payload,
+        bizType: 'cheques',
         createdAt: new Date().toISOString()
       });
       showToast('Customer added!', 'success');
@@ -2829,12 +3038,21 @@ function bindEvents() {
   });
 
   $('btnExportCustomersCsv').addEventListener('click', () => {
+    if (state.businessMode === 'seettu') {
+      const headers = ['Name', 'Phone', 'NIC', 'Business', 'SeettuGroups', 'WonRounds', 'UnpaidWarikaya'];
+      const rows = (state.db.seettuCustomers || []).map((cust) => {
+        const ms = getSeettuMemberStats(cust.id);
+        return [cust.name, cust.phone || '', cust.nic || '', cust.business || '', ms.groupCount, ms.wonCount, ms.unpaidDue];
+      });
+      downloadCsv(`seettu-members-${todayIso()}.csv`, [headers, ...rows]);
+      return;
+    }
     const headers = ['Name', 'Phone', 'NIC', 'Business', 'Risk', 'TotalCheques', 'ReturnedCount', 'TotalVolume', 'TotalProfit', 'UnpaidBalance'];
     const rows = state.db.customers.map((cust) => {
       const s = getCustomerStats(cust.id);
       return [cust.name, cust.phone, cust.nic || '', cust.business || '', s.riskLabel, s.totalCheques, s.returnedCount, s.totalVolume, s.totalFee, s.unpaidBalance];
     });
-    downloadCsv(`customers-${todayIso()}.csv`, [headers, ...rows]);
+    downloadCsv(`pd-cheque-customers-${todayIso()}.csv`, [headers, ...rows]);
   });
 
   $('inputImportJson').addEventListener('change', async (e) => {
@@ -2867,6 +3085,7 @@ function bindEvents() {
   $('btnClearAllData').addEventListener('click', async () => {
     if (!confirm('Delete ALL customers, cheques, and Seettu groups? A backup copy remains in data/backups.')) return;
     state.db.customers = [];
+    state.db.seettuCustomers = [];
     state.db.cheques = [];
     state.db.seettuGroups = [];
     await saveDb();
@@ -3357,6 +3576,18 @@ function loadSampleData() {
   ];
 
   state.db.customers = customers;
+  state.db.seettuCustomers = [
+    { id: 'scust_demo1', name: 'Owner (Slot 1)', phone: '077 100 1000', nic: '', business: '', address: '', notes: 'Organizer', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo2', name: 'Samantha Perera', phone: '077 214 5588', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo3', name: 'janaka Jayawardena', phone: '071 445 8890', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo4', name: 'Nadeesha Silva', phone: '076 312 7744', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo5', name: 'Pradeep Kumara', phone: '077 890 3311', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo6', name: 'Chathura Bandara', phone: '075 667 2210', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo7', name: 'Sanduni Fernando', phone: '078 554 9012', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo8', name: 'Roshan Rathnayake', phone: '072 998 4421', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo9', name: 'Malith Gunasekara', phone: '077 601 8833', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso },
+    { id: 'scust_demo10', name: 'Ishara Wickramasinghe', phone: '071 334 5500', nic: '', business: '', address: '', notes: '', blacklisted: false, bizType: 'seettu', createdAt: nowIso }
+  ];
   state.db.cheques = rows.map(([id, customerId, chequeNumber, bank, branch, dealOff, chqOff, amount, monthlyRate, status, extra]) => {
     const dealDate = addDaysIso(t, dealOff);
     const chequeDate = addDaysIso(t, chqOff);
@@ -4042,7 +4273,6 @@ function renderSeettuDetail() {
                         ${cust ? `<button class="link-entity" data-action="view-customer" data-id="${esc(cust.id)}">${esc(cust.name)}</button>` : '<span class="text-muted">Unassigned</span>'}
                         ${isWin ? `<span class="chip chip-cleared">★ ${isOwnerRound ? 'Owner Winner' : 'Winner'}</span>` : ''}
                         ${m.isOrganizer ? '<span class="chip chip-deposited">Owner</span>' : ''}
-                        ${stats ? `<div style="margin-top:2px;">${getRiskChipHtml(stats)}</div>` : ''}
                       </td>
                       <td>${m.securityCheque ? '<span class="chip chip-upcoming">PD Sec.</span>' : '<span class="text-muted">—</span>'}</td>
                       <td class="num">${isWin ? '<span class="text-muted">Rs. 0.00</span>' : fmtMoney(dueForRow)}</td>
@@ -4085,7 +4315,7 @@ function renderSeettuDetail() {
                   <tr>
                     <td><strong>Turn #${m.turnNo}</strong></td>
                     <td>Slot ${m.slotNo}</td>
-                    <td>${cust ? `<button class="link-entity" data-action="view-customer" data-id="${esc(cust.id)}">${esc(cust.name)}</button>` : '<span class="text-muted">Unassigned</span>'} ${stats ? getRiskChipHtml(stats) : ''}</td>
+                    <td>${cust ? `<button class="link-entity" data-action="view-customer" data-id="${esc(cust.id)}">${esc(cust.name)}</button>` : '<span class="text-muted">Unassigned</span>'}</td>
                     <td>${esc(cust?.phone || '—')}</td>
                     <td>${m.isOrganizer ? '<span class="chip chip-deposited">Organizer</span> ' : ''}${m.securityCheque ? '<span class="chip chip-upcoming">PD Security Chq</span>' : ''}</td>
                     <td class="text-muted">${esc(m.note || '—')}</td>
@@ -4297,11 +4527,9 @@ function openSeettuMemberModal(groupId, slotNo) {
   $('smSlotNo').value = slotNo;
   $('modalSeettuMemberTitle').textContent = `Slot #${slotNo} — ${g.name}`;
 
-  const sorted = [...state.db.customers].sort((a, b) => a.name.localeCompare(b.name));
-  $('smCustomerSelect').innerHTML = `<option value="">-- Choose a customer --</option>` + sorted.map((c) => {
-    const st = getCustomerStats(c.id);
-    const tag = st.risk === 'trusted' ? '' : ` [${st.riskLabel.toUpperCase()}]`;
-    return `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone)})${esc(tag)}</option>`;
+  const sorted = [...(state.db.seettuCustomers || [])].sort((a, b) => a.name.localeCompare(b.name));
+  $('smCustomerSelect').innerHTML = `<option value="">-- Choose a Seettu member --</option>` + sorted.map((c) => {
+    return `<option value="${esc(c.id)}">${esc(c.name)}${c.phone ? ` (${esc(c.phone)})` : ''}</option>`;
   }).join('');
   $('smCustomerSelect').value = m.customerId || '';
   if ($('smMemberName')) $('smMemberName').value = '';
@@ -4316,15 +4544,7 @@ function openSeettuMemberModal(groupId, slotNo) {
 
 function updateSeettuMemberWarning() {
   const warn = $('smCustomerWarning');
-  const cid = $('smCustomerSelect').value;
-  if (!cid) { warn.classList.add('hidden'); return; }
-  const st = getCustomerStats(cid);
-  if (st.risk === 'blacklisted' || st.risk === 'high') {
-    warn.innerHTML = `⚠️ ${esc(st.riskLabel.toUpperCase())}: ${st.returnedCount} returned PD cheque(s), unpaid Rs. ${fmtShortMoney(st.unpaidBalance)}.`;
-    warn.classList.remove('hidden');
-  } else {
-    warn.classList.add('hidden');
-  }
+  if (warn) warn.classList.add('hidden');
 }
 
 async function addSeettuMemberQuick(groupId) {
@@ -4404,22 +4624,24 @@ async function saveSeettuMemberFromForm() {
   const typedPhone = ($('smMemberPhone')?.value || '').trim();
 
   if (typedName) {
-    const existing = state.db.customers.find((c) => c.name.toLowerCase() === typedName.toLowerCase());
+    if (!Array.isArray(state.db.seettuCustomers)) state.db.seettuCustomers = [];
+    const existing = state.db.seettuCustomers.find((c) => c.name.toLowerCase() === typedName.toLowerCase());
     if (existing) {
       customerId = existing.id;
       if (typedPhone && !existing.phone) existing.phone = typedPhone;
     } else {
       const newCust = {
-        id: uid('cust'),
+        id: uid('scust'),
         name: typedName,
         phone: typedPhone || '',
         nic: '',
         address: '',
         blacklisted: false,
-        notes: 'Added via Seettu',
+        bizType: 'seettu',
+        notes: '',
         createdAt: new Date().toISOString()
       };
-      state.db.customers.push(newCust);
+      state.db.seettuCustomers.push(newCust);
       customerId = newCust.id;
     }
   }
