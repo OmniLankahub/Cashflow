@@ -2294,6 +2294,7 @@ function openCustomerProfile(customerId) {
         </div>
         <div class="action-group">
           <button class="btn btn-sm btn-outline" id="btnProfileEditCustomer">Edit Info</button>
+          <button class="btn btn-sm btn-danger-outline" id="btnProfileDeleteCustomer">${tr('Delete', 'මකන්න')}</button>
         </div>
       </div>
 
@@ -2325,6 +2326,7 @@ function openCustomerProfile(customerId) {
       closeModal('modalCustomerProfile');
       openCustomerModal(customerId);
     };
+    $('btnProfileDeleteCustomer').onclick = () => deleteCustomerById(customerId);
     openModal('modalCustomerProfile');
     return;
   }
@@ -2355,6 +2357,7 @@ function openCustomerProfile(customerId) {
         <button class="btn btn-sm ${cust.blacklisted ? 'btn-success' : 'btn-danger'}" id="btnProfileToggleBlacklist">
           ${cust.blacklisted ? 'Remove Blacklist' : 'Blacklist'}
         </button>
+        <button class="btn btn-sm btn-danger-outline" id="btnProfileDeleteCustomer">${tr('Delete', 'මකන්න')}</button>
       </div>
     </div>
 
@@ -2423,6 +2426,7 @@ function openCustomerProfile(customerId) {
     renderAll();
     showToast(cust.blacklisted ? 'Customer blacklisted.' : 'Customer removed from blacklist.');
   };
+  $('btnProfileDeleteCustomer').onclick = () => deleteCustomerById(customerId);
 
   openModal('modalCustomerProfile');
 }
@@ -2515,7 +2519,7 @@ async function handleActionClick(e) {
   else if (action === 'seettu-edit-member') openSeettuMemberModal(id, Number(btn.dataset.slot));
   else if (action === 'seettu-add-member') await addSeettuMemberQuick(id);
   else if (action === 'seettu-remove-member') await removeSeettuMemberFromSlot(id, Number(btn.dataset.slot));
-  else if (action === 'seettu-collect') openSeettuPaymentModal(id, Number(btn.dataset.round), Number(btn.dataset.slot));
+  else if (action === 'seettu-collect') await quickToggleSeettuCollection(id, Number(btn.dataset.round), Number(btn.dataset.slot));
   else if (action === 'seettu-winner') openSeettuWinnerModal(id, Number(btn.dataset.round));
   else if (action === 'seettu-wa-modal') openSeettuWaModal(id, Number(btn.dataset.round));
   else if (action === 'seettu-wa-winner') {
@@ -4702,6 +4706,38 @@ async function saveSeettuMemberFromForm() {
   closeModal('modalSeettuMember');
   renderAll();
   showToast(`Slot #${slotNo} updated!`, 'success');
+}
+
+async function quickToggleSeettuCollection(groupId, roundNo, slotNo) {
+  const g = (state.db.seettuGroups || []).find((x) => x.id === groupId);
+  const r = g?.rounds?.find((x) => x.roundNo === roundNo);
+  const m = g?.members?.find((x) => x.slotNo === slotNo);
+  if (!g || !r || !m) return;
+  if (r.winnerSlotNo === slotNo) return;
+
+  if (!r.payments) r.payments = {};
+  const inst = getSeettuRoundRental(g, r);
+  const prevPaid = Number(r.payments[slotNo]?.paidAmount) || 0;
+  const cust = m.customerId ? getCustomer(m.customerId, 'seettu') : null;
+  const label = cust?.name || `Slot #${slotNo}`;
+
+  if (prevPaid >= inst - 0.01) {
+    delete r.payments[slotNo];
+    await saveDb();
+    renderAll();
+    showToast(tr(`${label} marked Unpaid.`, `${label} නොගෙවූ ලෙස සලකුණු කළා.`), 'info');
+    return;
+  }
+
+  r.payments[slotNo] = {
+    paidAmount: inst,
+    paidDate: todayIso(),
+    method: 'Cash',
+    note: ''
+  };
+  await saveDb();
+  renderAll();
+  showToast(tr(`${label} — Paid ✓ (${fmtShortMoney(inst)})`, `${label} — ගෙව්වා ✓ (${fmtShortMoney(inst)})`), 'success');
 }
 
 function openSeettuPaymentModal(groupId, roundNo, slotNo) {
