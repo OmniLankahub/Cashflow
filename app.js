@@ -4891,15 +4891,9 @@ function resetOtpStates() {
 }
 
 function setLoginMode(mode) {
-  orbisLoginMode = mode === 'password' ? 'password' : 'otp';
-  if ($('tabLoginOtp')) $('tabLoginOtp').classList.toggle('active', orbisLoginMode === 'otp');
-  if ($('tabLoginPass')) $('tabLoginPass').classList.toggle('active', orbisLoginMode === 'password');
-  if ($('orbisLoginPassWrap')) $('orbisLoginPassWrap').classList.toggle('hidden', orbisLoginMode !== 'password');
-  if ($('orbisLoginPass')) $('orbisLoginPass').required = orbisLoginMode === 'password';
-  if (orbisLoginMode === 'password' && $('orbisLoginOtpBox')) {
-    $('orbisLoginOtpBox').classList.add('hidden');
-    pendingLoginOtpEmail = '';
-  }
+  orbisLoginMode = 'password';
+  if ($('orbisLoginPassWrap')) $('orbisLoginPassWrap').classList.remove('hidden');
+  if ($('orbisLoginPass')) $('orbisLoginPass').required = true;
   if ($('orbisLoginError')) $('orbisLoginError').classList.add('hidden');
   applyOrbisAuthLanguage();
 }
@@ -5497,7 +5491,7 @@ function initOrbisAuth() {
     });
   }
 
-  setLoginMode('otp');
+  setLoginMode('password');
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
   startOrbisInactivityWatcher();
