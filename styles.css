@@ -2760,7 +2760,8 @@ input:focus, select:focus {
   display: none;
 }
 
-.mobile-bottom-nav {
+.mobile-bottom-nav,
+.mobile-brand-title {
   display: none;
 }
 
@@ -2768,20 +2769,32 @@ input:focus, select:focus {
   .mobile-menu-btn {
     display: inline-flex;
     order: 1;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
   }
 
-  /* Clean 2-row Mobile Topbar: Row 1 = Menu + Actions, Row 2 = Full-width Search */
+  .mobile-brand-title {
+    display: inline-block;
+    order: 1;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+  }
+
+  /* Compact Non-Sticky Topbar (never eats screen height while scrolling) */
   .topbar-utility {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(244, 247, 251, 0.94);
-    backdrop-filter: blur(10px);
-    padding: 10px 12px;
-    gap: 8px;
+    position: relative;
+    background: transparent;
+    padding: 10px 12px 2px;
+    gap: 7px;
     flex-wrap: wrap;
     align-items: center;
-    border-bottom: 1px solid rgba(219, 227, 238, 0.75);
+    border-bottom: none;
   }
 
   .topbar-utility-right {
@@ -2789,8 +2802,20 @@ input:focus, select:focus {
     width: auto;
     margin-left: auto;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: nowrap;
+  }
+
+  .topbar-utility-right .btn-sm {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    height: 34px;
+  }
+
+  .icon-bell-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
   }
 
   .topbar-search,
@@ -2801,18 +2826,34 @@ input:focus, select:focus {
     width: 100% !important;
   }
 
+  /* Sleek Compact Alert Strip on Mobile */
   .alert-banner {
     order: 4;
     flex: 1 1 100%;
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 8px 11px;
+    border-radius: 12px;
+  }
+
+  .alert-banner-content {
+    font-size: 11.5px;
+    line-height: 1.35;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .alert-banner-actions {
+    flex-shrink: 0;
   }
 
   .alert-banner-actions .btn {
-    width: 100%;
-    justify-content: center;
+    width: auto;
+    padding: 6px 10px;
+    font-size: 11.5px;
   }
 
   .today-pill {
@@ -2833,7 +2874,7 @@ input:focus, select:focus {
   }
 
   .content-area {
-    padding: 12px 12px 88px;
+    padding: 10px 12px 90px;
   }
 
   /* Fixed Native-Style Bottom Navigation Bar */
@@ -2911,6 +2952,92 @@ input:focus, select:focus {
     text-align: center;
   }
 
+  /* Hero Slider Mobile Fix (.hero-slide, .slide-copy, .slide-metric-card) */
+  .slider-arrow {
+    display: none;
+  }
+
+  .hero-slide {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 15px 24px;
+    gap: 11px;
+  }
+
+  .slide-copy {
+    max-width: 100%;
+  }
+
+  .slide-title {
+    font-size: 17px;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+
+  .slide-desc {
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: #334155;
+  }
+
+  .slide-metric-card {
+    width: 100%;
+    justify-content: space-between;
+    padding: 10px 13px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+
+  /* Deposit Queue & Action Cards Mobile Fix (.queue-item) */
+  .queue-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+
+  .queue-title {
+    font-size: 14px;
+    gap: 6px;
+    line-height: 1.35;
+  }
+
+  .queue-meta {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #475569;
+  }
+
+  .queue-right {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.38);
+  }
+
+  .queue-amount {
+    font-size: 15.5px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  /* Returned Cards & Detail Grids */
+  .return-card {
+    padding: 14px;
+  }
+
+  .return-card-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .detail-kv-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -2918,12 +3045,12 @@ input:focus, select:focus {
 
   .kpi-card,
   .fin-kpi {
-    padding: 14px;
+    padding: 13px;
   }
 
   .kpi-value,
   .fin-kpi-value {
-    font-size: 18.5px;
+    font-size: 18px;
   }
 
   .seettu-groups-grid,
@@ -2987,7 +3114,7 @@ input:focus, select:focus {
   .card-header {
     flex-direction: column;
     align-items: flex-start !important;
-    gap: 10px;
+    gap: 8px;
   }
 
   .round-summary-actions,
@@ -3001,42 +3128,109 @@ input:focus, select:focus {
   }
 
   .card-body {
-    padding: 14px;
+    padding: 13px;
   }
 
   .card-header {
-    padding: 14px 14px 10px;
+    padding: 13px 13px 9px;
   }
 
+  /* Native Mobile Stacked Cards for All Data Tables (Zero Horizontal Scroll!) */
   .table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    margin: 0 -2px;
+    padding: 8px 10px 4px;
+    background: #f8fafc;
+    border-radius: 0 0 16px 16px;
   }
 
-  table th,
-  table td {
-    padding: 9px 10px;
-    font-size: 12.5px;
-    white-space: nowrap;
+  table:not(.matrix-table),
+  table:not(.matrix-table) tbody {
+    display: block;
+    width: 100%;
   }
 
-  .slider-arrow {
+  table:not(.matrix-table) thead {
     display: none;
   }
 
-  .slider-slide {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 16px 15px 26px;
-    gap: 12px;
+  table:not(.matrix-table) tbody tr {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   }
 
-  .slider-metrics {
+  table:not(.matrix-table) tbody td {
+    display: block;
+    position: relative;
+    padding: 6px 0 6px 108px;
+    min-height: 28px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: normal !important;
+    text-align: right;
+    font-size: 13px;
+    line-height: 1.38;
+  }
+
+  table:not(.matrix-table) tbody td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 100px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  table:not(.matrix-table) tbody td.mob-empty-cell {
+    display: none !important;
+  }
+
+  table:not(.matrix-table) tbody td.mob-action-cell {
+    padding: 10px 0 2px 0 !important;
+    border-bottom: none !important;
+    text-align: right;
+  }
+
+  table:not(.matrix-table) tbody td.mob-action-cell::before {
+    display: none !important;
+  }
+
+  table:not(.matrix-table) tbody td.mob-action-cell .action-group,
+  table:not(.matrix-table) tbody td.mob-action-cell .row-actions-inline {
     width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  table:not(.matrix-table) tbody td.mob-action-cell .btn-xs {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  table:not(.matrix-table) tbody td[colspan] {
+    padding: 18px 8px !important;
+    text-align: center !important;
+    border-bottom: none !important;
+  }
+
+  table:not(.matrix-table) tbody td[colspan]::before {
+    display: none !important;
+  }
+
+  .matrix-table th,
+  .matrix-table td {
+    padding: 8px 9px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .modal-backdrop {

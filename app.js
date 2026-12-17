@@ -713,6 +713,9 @@ function renderAll() {
     return;
   }
   $('sidebarBusinessName').textContent = state.db.settings.businessName || 'OmniLanka Hub';
+  if ($('mobileTopTitle')) {
+    $('mobileTopTitle').textContent = state.db.settings.businessName || 'OmniLanka Hub';
+  }
   $('sidebarBizLabel').textContent = state.businessMode === 'seettu'
     ? tr('Bidding Seettuwa', 'වෙන්දේසි සීට්ටුව')
     : tr('PD Cheques', 'PD චෙක්පත්');
@@ -738,6 +741,27 @@ function renderAll() {
   else if (state.activeView === 'seettu-detail') renderSeettuDetail();
   else if (state.activeView === 'customers') renderCustomersTable();
   else if (state.activeView === 'settings') renderSettingsView();
+
+  applyTableMobileLabels();
+}
+
+function applyTableMobileLabels() {
+  document.querySelectorAll('table:not(.matrix-table)').forEach((tbl) => {
+    const headers = Array.from(tbl.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    if (headers.length === 0) return;
+    tbl.querySelectorAll('tbody tr').forEach((tr) => {
+      const cells = tr.querySelectorAll('td');
+      if (cells.length === 1 && cells[0].hasAttribute('colspan')) return;
+      cells.forEach((td, idx) => {
+        const lbl = headers[idx] || '';
+        td.setAttribute('data-label', lbl);
+        const raw = td.textContent.trim();
+        td.classList.toggle('mob-empty-cell', raw === '—' || raw === '');
+        const isActionCol = /^(action|actions|ක්‍රියා)$/i.test(lbl);
+        td.classList.toggle('mob-action-cell', isActionCol);
+      });
+    });
+  });
 }
 
 function updateNavBadgesAndBanner() {
@@ -1476,7 +1500,10 @@ async function renderSettingsView() {
 }
 
 /* ---------------- Modals & Actions ---------------- */
-function openModal(id) { $(id).classList.remove('hidden'); }
+function openModal(id) {
+  $(id).classList.remove('hidden');
+  applyTableMobileLabels();
+}
 function closeModal(id) { $(id).classList.add('hidden'); }
 
 function populateCustomerDropdown(selectedId = '') {
@@ -4459,7 +4486,7 @@ function renderSeettuDetail() {
       <div class="card fin-card">
         <div class="card-header fin-card-header"><h3 class="card-title">Full Round × Member Matrix</h3></div>
         <div class="table-wrap">
-          <table>
+          <table class="matrix-table">
             <thead>
               <tr>
                 <th>Member</th>
