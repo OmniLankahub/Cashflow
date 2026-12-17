@@ -1332,6 +1332,35 @@
     </div>
   </div>
 
+  <!-- Modal: Setup Quick PIN Prompt (After 1st Email Login) -->
+  <div class="modal-backdrop hidden" id="modalSetupQuickPin">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 data-si="ඉක්මන් PIN අංකයක් සකසන්න">Set Quick Login PIN</h3>
+        <button class="modal-close" data-close="modalSetupQuickPin">&times;</button>
+      </div>
+      <form id="formModalQuickPin" autocomplete="off">
+        <div class="modal-body">
+          <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;" data-si="ඊළඟ වතාවේ සිට Email සහ Password නැතුව මෙම අංක 4–6 PIN එකෙන් විතරක් ඉක්මනින් log වෙන්න පුළුවන්.">
+            Set a 4–6 digit PIN so next time you can log in with just your PIN instead of typing your email and password every time.
+          </p>
+          <div class="form-group">
+            <label for="modalQuickPinInput" data-si="PIN අංකය (ඉලක්කම් 4–6) *">Quick PIN (4–6 digits) *</label>
+            <input type="password" id="modalQuickPinInput" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="e.g. 2580" required />
+          </div>
+          <div class="form-group">
+            <label for="modalQuickPinConfirm" data-si="PIN තහවුරු කරන්න *">Confirm PIN *</label>
+            <input type="password" id="modalQuickPinConfirm" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="Repeat PIN" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnSkipQuickPin" data-si="පසුව සකසන්නම්">Skip for Now</button>
+          <button type="submit" class="btn btn-success" data-si="PIN සුරකින්න">Save Quick PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>

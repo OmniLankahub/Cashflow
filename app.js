@@ -5481,6 +5481,7 @@ function animateOrbisLiquidWave(toSignup) {
 }
 
 const ORBIS_PIN_LOCKED_KEY = 'chequeflow_pin_locked';
+const ORBIS_TAB_UNLOCKED_KEY = 'chequeflow_tab_unlocked';
 let isUnlockingAuth = false;
 
 async function hashQuickPin(pin, userId) {
@@ -5512,6 +5513,7 @@ function showQuickPinScreen(user, dueToInactivity = false) {
   if (!user) return;
   currentAuthUser = user;
   localStorage.setItem(ORBIS_PIN_LOCKED_KEY, '1');
+  sessionStorage.removeItem(ORBIS_TAB_UNLOCKED_KEY);
   state.businessMode = null;
   state.activeChequeId = null;
   state.activeSeettuGroupId = null;
@@ -5546,6 +5548,7 @@ async function completeSupabaseUnlock(user) {
   try {
     currentAuthUser = user;
     localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
+    sessionStorage.setItem(ORBIS_TAB_UNLOCKED_KEY, '1');
     recordOrbisActivity(true);
     await loadDb();
     applyStaticLanguage();
@@ -5560,6 +5563,14 @@ async function completeSupabaseUnlock(user) {
       gate.classList.remove('is-leaving');
       showBusinessLauncher();
       await autoClearEndOfDayDepositedCheques();
+      const hasPin = !!getUserPinHash(user.id);
+      const skipped = localStorage.getItem('chequeflow_pin_skipped_' + user.id) === '1';
+      if (!hasPin && !skipped && $('modalSetupQuickPin')) {
+        if ($('modalQuickPinInput')) $('modalQuickPinInput').value = '';
+        if ($('modalQuickPinConfirm')) $('modalQuickPinConfirm').value = '';
+        openModal('modalSetupQuickPin');
+        setTimeout(() => $('modalQuickPinInput')?.focus(), 80);
+      }
     }, 340);
   } finally {
     isUnlockingAuth = false;
@@ -5578,6 +5589,7 @@ async function logoutOrbisAuth(dueToInactivity = false, forceFullSignOut = false
   }
   currentAuthUser = null;
   localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
+  sessionStorage.removeItem(ORBIS_TAB_UNLOCKED_KEY);
   localStorage.removeItem(ORBIS_ACTIVITY_KEY);
   state.businessMode = null;
   state.activeChequeId = null;
@@ -5865,6 +5877,36 @@ function initOrbisAuth() {
     });
   }
 
+  if ($('formModalQuickPin')) {
+    $('formModalQuickPin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentAuthUser) return;
+      const p1 = ($('modalQuickPinInput')?.value || '').trim();
+      const p2 = ($('modalQuickPinConfirm')?.value || '').trim();
+      if (!/^\d{4,6}$/.test(p1)) {
+        showToast(tr('PIN must be 4–6 digits.', 'PIN අංකය ඉලක්කම් 4–6ක් විය යුතුය.'), 'error');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast(tr('PIN numbers do not match.', 'PIN අංක දෙක සමාන නොවේ.'), 'error');
+        return;
+      }
+      await setUserPinHash(currentAuthUser.id, p1);
+      localStorage.removeItem('chequeflow_pin_skipped_' + currentAuthUser.id);
+      closeModal('modalSetupQuickPin');
+      showToast(tr('Quick PIN saved! Next time log in using just this PIN.', 'Quick PIN සුරැකුණා! ඊළඟ වතාවේ සිට PIN එකෙන්ම log විය හැක.'), 'success');
+    });
+  }
+
+  if ($('btnSkipQuickPin')) {
+    $('btnSkipQuickPin').addEventListener('click', () => {
+      if (currentAuthUser) {
+        localStorage.setItem('chequeflow_pin_skipped_' + currentAuthUser.id, '1');
+      }
+      closeModal('modalSetupQuickPin');
+    });
+  }
+
   if ($('btnOrbisPinSwitchUser')) {
     $('btnOrbisPinSwitchUser').addEventListener('click', () => logoutOrbisAuth(false, true));
   }
@@ -5938,10 +5980,11 @@ function initOrbisAuth() {
       if (session?.user) {
         const hasPin = !!getUserPinHash(session.user.id);
         const isLocked = localStorage.getItem(ORBIS_PIN_LOCKED_KEY) === '1';
+        const tabUnlocked = sessionStorage.getItem(ORBIS_TAB_UNLOCKED_KEY) === '1';
         if (isOrbisInactiveExpired()) {
           if (hasPin) showQuickPinScreen(session.user, true);
           else await logoutOrbisAuth(true, true);
-        } else if (isLocked && hasPin) {
+        } else if (hasPin && (isLocked || !tabUnlocked)) {
           showQuickPinScreen(session.user, false);
         } else {
           await completeSupabaseUnlock(session.user);
