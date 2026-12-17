@@ -52,57 +52,63 @@
 
       <!-- White Form Panel -->
       <div class="orbis-form-panel">
-        <!-- Sign In Form (PIN Login) -->
+        <!-- Sign In Form (Real Supabase Email OTP or Password) -->
         <form class="orbis-form" id="formOrbisLogin" autocomplete="on">
-          <h1 class="orbis-form-title" id="orbisLoginTitle">Enter PIN</h1>
-          <p class="orbis-form-sub" id="orbisLoginSub">Sign in quickly with your personal PIN</p>
+          <h1 class="orbis-form-title" id="orbisLoginTitle">Sign in</h1>
+          <p class="orbis-form-sub" id="orbisLoginSub">Sign in with your Email OTP or Password</p>
 
-          <div class="orbis-account-pill" id="orbisAccountPill">
-            <span class="orbis-account-icon">📧</span>
-            <div class="orbis-account-meta">
-              <div class="orbis-account-name" id="orbisAccountName">Owner</div>
-              <div class="orbis-account-email" id="orbisAccountEmail">Default PIN: 1234</div>
-            </div>
+          <div class="orbis-mode-tabs" id="orbisLoginModeTabs">
+            <button type="button" class="orbis-mode-tab active" data-login-mode="otp" id="tabLoginOtp">📧 Email OTP</button>
+            <button type="button" class="orbis-mode-tab" data-login-mode="password" id="tabLoginPass">🔑 Password</button>
           </div>
 
           <div class="orbis-field">
             <span class="orbis-field-icon">✉</span>
-            <input type="text" id="orbisLoginEmail" autocomplete="email" />
-            <label for="orbisLoginEmail" id="lblOrbisLoginEmail">Registered Email (or admin)</label>
+            <input type="email" id="orbisLoginEmail" required autocomplete="email" />
+            <label for="orbisLoginEmail" id="lblOrbisLoginEmail">Email Address</label>
           </div>
 
-          <div class="orbis-field">
-            <span class="orbis-field-icon">🔢</span>
-            <input type="password" id="orbisLoginPass" inputmode="numeric" maxlength="6" required autocomplete="current-password" />
-            <label for="orbisLoginPass" id="lblOrbisLoginPass">Enter PIN (4–6 digits)</label>
+          <div class="orbis-field hidden" id="orbisLoginPassWrap">
+            <span class="orbis-field-icon">🔒</span>
+            <input type="password" id="orbisLoginPass" autocomplete="current-password" />
+            <label for="orbisLoginPass" id="lblOrbisLoginPass">Password</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisTogglePass">Show</button>
+          </div>
+
+          <div class="orbis-otp-box hidden" id="orbisLoginOtpBox">
+            <div class="orbis-otp-notice" id="orbisLoginOtpNotice"></div>
+            <div class="orbis-field" style="margin-bottom:8px;">
+              <span class="orbis-field-icon">🔑</span>
+              <input type="text" id="orbisLoginOtp" inputmode="numeric" maxlength="8" autocomplete="one-time-code" />
+              <label for="orbisLoginOtp" id="lblOrbisLoginOtp">Enter Email OTP Code</label>
+              <button type="button" class="orbis-show-btn" id="btnOrbisLoginResendOtp">Resend</button>
+            </div>
           </div>
 
           <div class="orbis-form-options">
             <label class="orbis-remember">
               <input type="checkbox" id="orbisRemember" checked />
-              <span id="lblOrbisRemember">Remember me (5m auto-lock)</span>
+              <span id="lblOrbisRemember">Auto-logout after 5 min idle</span>
             </label>
-            <button type="button" class="orbis-link-btn" id="btnOrbisForgot">Reset default?</button>
           </div>
 
           <div class="orbis-error hidden" id="orbisLoginError"></div>
 
           <button type="submit" class="orbis-submit-btn" id="btnOrbisSubmit">
-            <span class="orbis-btn-text" id="orbisSubmitText">Unlock with PIN</span>
+            <span class="orbis-btn-text" id="orbisSubmitText">Send Email OTP</span>
             <span class="orbis-spinner hidden" id="orbisLoginSpinner"></span>
           </button>
 
           <div class="orbis-switch-line">
-            <span id="lblOrbisNoAcc">New user or change email?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Register Email &amp; PIN</button>
+            <span id="lblOrbisNoAcc">New user?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToSignup">Create Account</button>
           </div>
         </form>
 
-        <!-- Register Email & PIN Form -->
+        <!-- Register with Real Email OTP Form -->
         <form class="orbis-form hidden" id="formOrbisSignup" autocomplete="off">
-          <h1 class="orbis-form-title" id="orbisSignupTitle">Register with Email</h1>
-          <p class="orbis-form-sub" id="orbisSignupSub">Register your email once, then log in anytime using your PIN</p>
+          <h1 class="orbis-form-title" id="orbisSignupTitle">Create Account</h1>
+          <p class="orbis-form-sub" id="orbisSignupSub">Verify your real email with an OTP code to start</p>
 
           <div class="orbis-field">
             <span class="orbis-field-icon">👤</span>
@@ -117,9 +123,9 @@
           </div>
 
           <div class="orbis-field">
-            <span class="orbis-field-icon">🔢</span>
-            <input type="password" id="orbisSignupPass" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required />
-            <label for="orbisSignupPass" id="lblOrbisSignupPass">Set PIN (4–6 digits)</label>
+            <span class="orbis-field-icon">🔒</span>
+            <input type="password" id="orbisSignupPass" minlength="6" required />
+            <label for="orbisSignupPass" id="lblOrbisSignupPass">Set Password (min 6 chars)</label>
             <button type="button" class="orbis-show-btn" id="btnOrbisSignupTogglePass">Show</button>
           </div>
 
@@ -127,8 +133,8 @@
             <div class="orbis-otp-notice" id="orbisOtpNotice"></div>
             <div class="orbis-field" style="margin-bottom:8px;">
               <span class="orbis-field-icon">🔑</span>
-              <input type="text" id="orbisSignupOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
-              <label for="orbisSignupOtp" id="lblOrbisSignupOtp">Enter 6-Digit Email OTP</label>
+              <input type="text" id="orbisSignupOtp" inputmode="numeric" maxlength="8" autocomplete="one-time-code" />
+              <label for="orbisSignupOtp" id="lblOrbisSignupOtp">Enter Email OTP Code</label>
               <button type="button" class="orbis-show-btn" id="btnOrbisResendOtp">Resend</button>
             </div>
           </div>
@@ -136,13 +142,13 @@
           <div class="orbis-error hidden" id="orbisSignupError"></div>
 
           <button type="submit" class="orbis-submit-btn" id="btnOrbisSignupSubmit">
-            <span class="orbis-btn-text" id="orbisSignupSubmitText">Register &amp; Sign in</span>
+            <span class="orbis-btn-text" id="orbisSignupSubmitText">Send Email OTP</span>
             <span class="orbis-spinner hidden" id="orbisSignupSpinner"></span>
           </button>
 
           <div class="orbis-switch-line">
-            <span id="lblOrbisHaveAcc">Already registered?</span>
-            <button type="button" class="orbis-link-btn" id="btnOrbisToLogin">Sign in with PIN</button>
+            <span id="lblOrbisHaveAcc">Already have an account?</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToLogin">Sign in</button>
           </div>
         </form>
       </div>
@@ -541,52 +547,31 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-si="ආරක්ෂාව, ඊමේල් සහ PIN">Security, Email &amp; PIN</h2>
-                  <p class="card-sub" data-si="මුරපදය / PIN වෙනස් කරන්න (විනාඩි 5ක් භාවිතා නොකළහොත් Auto-Logout වේ)">Change your login PIN or email (Auto-locks after 5 min inactivity)</p>
+                  <h2 class="card-title" data-si="ආරක්ෂාව සහ මුරපදය">Account Security &amp; Password</h2>
+                  <p class="card-sub" data-si="ඔබේ මුරපදය වෙනස් කරන්න (විනාඩි 5ක් භාවිතා නොකළහොත් Auto-Logout වේ)">Set or update your login password (Auto-logout after 5 min inactivity)</p>
                 </div>
               </div>
               <div class="card-body">
                 <form id="formChangePin">
                   <div class="form-group">
-                    <label for="secAccountEmail" data-si="ලියාපදිංචි ඊමේල් ලිපිනය">Registered Email</label>
-                    <input type="email" id="secAccountEmail" placeholder="owner@example.com" required />
+                    <label for="secAccountEmail" data-si="පිවිසුණු ඊමේල් ලිපිනය">Signed-in Email</label>
+                    <input type="email" id="secAccountEmail" readonly />
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label for="secCurrentPin" data-si="වත්මන් PIN අංකය">Current PIN</label>
-                      <input type="password" id="secCurrentPin" inputmode="numeric" maxlength="6" placeholder="Current PIN" required />
+                      <label for="secNewPin" data-si="නව මුරපදය (අකුරු 6+)">New Password (min 6 chars)</label>
+                      <input type="password" id="secNewPin" minlength="6" placeholder="Min 6 characters" required />
                     </div>
                     <div class="form-group">
-                      <label for="secNewPin" data-si="නව PIN අංකය (අංක 4–6)">New PIN (4–6 digits)</label>
-                      <input type="password" id="secNewPin" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="e.g. 2580" required />
-                    </div>
-                    <div class="form-group">
-                      <label for="secConfirmPin" data-si="නව PIN තහවුරු කරන්න">Confirm New PIN</label>
-                      <input type="password" id="secConfirmPin" inputmode="numeric" maxlength="6" placeholder="Repeat PIN" required />
+                      <label for="secConfirmPin" data-si="නව මුරපදය තහවුරු කරන්න">Confirm New Password</label>
+                      <input type="password" id="secConfirmPin" minlength="6" placeholder="Repeat password" required />
                     </div>
                   </div>
                   <div class="btn-row">
-                    <button type="submit" class="btn btn-primary" id="btnSavePinSettings" data-si="PIN යාවත්කාලීන කරන්න">Update PIN &amp; Email</button>
+                    <button type="submit" class="btn btn-primary" id="btnSavePinSettings" data-si="මුරපදය යාවත්කාලීන කරන්න">Update Password</button>
                     <span class="help-text" data-si="⏱ විනාඩි 5ක් නිශ්ක්‍රීය නම් ස්වයංක්‍රීයව Logout වේ">⏱ Auto-logout: 5 minutes inactivity</span>
                   </div>
                 </form>
-                <div class="divider"></div>
-                <div class="sub-label" data-si="සැබෑ ඊමේල් OTP යැවීම (EmailJS - අමතර)">Real Email OTP Delivery (Optional Free EmailJS)</div>
-                <div class="form-row mt-8">
-                  <div class="form-group">
-                    <label for="inputEmailJsService">Service ID</label>
-                    <input type="text" id="inputEmailJsService" placeholder="service_xxxxxx" />
-                  </div>
-                  <div class="form-group">
-                    <label for="inputEmailJsTemplate">Template ID</label>
-                    <input type="text" id="inputEmailJsTemplate" placeholder="template_xxxxxx" />
-                  </div>
-                  <div class="form-group">
-                    <label for="inputEmailJsPublicKey">Public Key</label>
-                    <input type="text" id="inputEmailJsPublicKey" placeholder="Public Key" />
-                  </div>
-                </div>
-                <button type="button" class="btn btn-outline btn-sm" id="btnSaveEmailJs" data-si="EmailJS සුරකින්න">Save EmailJS OTP Settings</button>
               </div>
             </div>
 
@@ -1078,8 +1063,18 @@
         <input type="hidden" id="smSlotNo" />
         <div class="modal-body">
           <div class="form-group">
-            <label for="smCustomerSelect">Select Customer *</label>
-            <select id="smCustomerSelect" required></select>
+            <label for="smCustomerSelect" data-si="පවතින ගනුදෙනුකරුවෙකු තෝරන්න">Select Existing Customer</label>
+            <select id="smCustomerSelect"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="smMemberName" data-si="හෝ නව සාමාජික නම ලියන්න">Or Type Member Name</label>
+              <input type="text" id="smMemberName" placeholder="e.g. Nimal Perera" />
+            </div>
+            <div class="form-group">
+              <label for="smMemberPhone" data-si="දුරකථන අංකය">Phone (Optional)</label>
+              <input type="text" id="smMemberPhone" placeholder="077 123 4567" />
+            </div>
           </div>
           <div class="customer-warning hidden" id="smCustomerWarning"></div>
           <div class="form-group">
@@ -1232,6 +1227,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
