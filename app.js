@@ -696,7 +696,7 @@ function enterBusiness(mode, targetView = null) {
     ? tr('Bidding Seettuwa', 'වෙන්දේසි සීට්ටුව')
     : tr('PD Cheques', 'PD චෙක්පත්');
 
-  document.querySelectorAll('.sidebar [data-biz]').forEach((btn) => {
+  document.querySelectorAll('.sidebar [data-biz], #mobileBottomNav [data-biz]').forEach((btn) => {
     const b = btn.dataset.biz;
     const visible = b === 'both' || b === mode;
     btn.classList.toggle('hidden', !visible);
@@ -1418,6 +1418,17 @@ function renderCustomersTable() {
   `;
 }
 
+function hasEnteredRealData() {
+  const realCust = (state.db.customers || []).some((c) => !String(c.id || '').startsWith('cust_demo'));
+  const realSeettuCust = (state.db.seettuCustomers || []).some((c) => {
+    const id = String(c.id || '');
+    return !id.startsWith('scust_demo') && !id.startsWith('scust_cust_demo');
+  });
+  const realCheque = (state.db.cheques || []).some((c) => !String(c.id || '').startsWith('chq_demo'));
+  const realSeettu = (state.db.seettuGroups || []).some((g) => !String(g.id || '').startsWith('st_demo'));
+  return realCust || realSeettuCust || realCheque || realSeettu;
+}
+
 async function renderSettingsView() {
   $('inputBusinessName').value = state.db.settings.businessName || '';
   $('inputDefaultRate').value = state.db.settings.defaultRatePercent ?? 3;
@@ -1425,6 +1436,9 @@ async function renderSettingsView() {
   if ($('secAccountEmail')) $('secAccountEmail').value = currentAuthUser?.email || '';
   if ($('secNewPin')) $('secNewPin').value = '';
   if ($('secConfirmPin')) $('secConfirmPin').value = '';
+  if ($('btnLoadSampleData')) {
+    $('btnLoadSampleData').classList.toggle('hidden', hasEnteredRealData());
+  }
 
   try {
     const res = await fetch('/api/reminder-task', { cache: 'no-store' });
@@ -1435,9 +1449,11 @@ async function renderSettingsView() {
       $('reminderTaskStatus').textContent = info.enabled
         ? `Active: Windows will pop up an alert daily at ${info.time} and on logon if cheques are due.`
         : 'Not scheduled yet. Check the box above and click "Save Windows Schedule".';
+    } else {
+      $('reminderTaskStatus').textContent = tr('Click "Enable Browser Notifications" above for due-cheque alerts on this device.', 'මෙම උපාංගයේ දැනුම්දීම් ලබාගැනීමට ඉහත Browser Notifications සක්‍රීය කරන්න.');
     }
   } catch {
-    $('reminderTaskStatus').textContent = 'Windows scheduler status unavailable offline.';
+    $('reminderTaskStatus').textContent = tr('Click "Enable Browser Notifications" above for due-cheque alerts on this device.', 'මෙම උපාංගයේ දැනුම්දීම් ලබාගැනීමට ඉහත Browser Notifications සක්‍රීය කරන්න.');
   }
 
   try {
@@ -1451,9 +1467,11 @@ async function renderSettingsView() {
           `<div>• <strong>${esc(b.name)}</strong> (${Math.round(b.size / 1024)} KB · ${esc(b.modified)})</div>`
         ).join('');
       }
+    } else {
+      $('backupFilesList').textContent = tr('Auto-synced to your private Supabase Cloud account.', 'ඔබේ පුද්ගලික Supabase Cloud ගිණුමට ස්වයංක්‍රීයව සුරැකේ.');
     }
   } catch {
-    $('backupFilesList').textContent = 'Backup list unavailable.';
+    $('backupFilesList').textContent = tr('Auto-synced to your private Supabase Cloud account.', 'ඔබේ පුද්ගලික Supabase Cloud ගිණුමට ස්වයංක්‍රීයව සුරැකේ.');
   }
 }
 
@@ -2471,7 +2489,7 @@ function switchView(viewName) {
     viewName === 'cheque-detail' ? 'cheques' :
     viewName === 'kpi-detail' ? 'dashboard' :
     viewName === 'seettu-detail' ? 'seettu-groups' : viewName;
-  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+  document.querySelectorAll('.nav-item[data-view], .mob-nav-btn[data-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === navHighlight);
   });
   document.querySelectorAll('.view').forEach((v) => {
@@ -2643,9 +2661,12 @@ function bindEvents() {
   });
 
   // Navigation
-  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+  document.querySelectorAll('.nav-item[data-view], .mob-nav-btn[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
+  if ($('mobBtnNewCheque')) $('mobBtnNewCheque').addEventListener('click', () => openNewChequeModal());
+  if ($('mobBtnNewSeettu')) $('mobBtnNewSeettu').addEventListener('click', () => openSeettuGroupModal());
+  if ($('mobBtnSwitchBiz')) $('mobBtnSwitchBiz').addEventListener('click', () => showBusinessLauncher());
 
   $('btnDashViewAllCheques').addEventListener('click', () => switchView('cheques'));
   $('btnDashViewAllReturns').addEventListener('click', () => switchView('returns'));
@@ -3126,23 +3147,72 @@ function bindEvents() {
   });
 
   $('btnLoadSampleData').addEventListener('click', async () => {
-    if (state.db.cheques.length > 0 && !confirm('Replace current data with sample demo data?')) return;
+    if (hasEnteredRealData()) {
+      $('btnLoadSampleData').classList.add('hidden');
+      showToast(tr('Sample data is disabled once real data is entered.', 'සැබෑ දත්ත ඇතුළත් කළ පසු Sample Data ලබාගත නොහැක.'), 'info');
+      return;
+    }
+    if ((state.db.cheques.length > 0 || (state.db.seettuGroups || []).length > 0) && !confirm('Replace current demo data with fresh sample data?')) return;
     loadSampleData();
     await saveDb();
     renderAll();
     showToast('Sample demo data loaded!', 'success');
   });
 
-  $('btnClearAllData').addEventListener('click', async () => {
-    if (!confirm('Delete ALL customers, cheques, and Seettu groups? A backup copy remains in data/backups.')) return;
-    state.db.customers = [];
-    state.db.seettuCustomers = [];
-    state.db.cheques = [];
-    state.db.seettuGroups = [];
-    await saveDb();
-    renderAll();
-    showToast('All data cleared.');
+  $('btnClearAllData').addEventListener('click', () => {
+    if ($('resetConfirmPassword')) $('resetConfirmPassword').value = '';
+    if ($('resetConfirmError')) $('resetConfirmError').classList.add('hidden');
+    openModal('modalConfirmReset');
+    setTimeout(() => $('resetConfirmPassword')?.focus(), 60);
   });
+
+  if ($('formConfirmReset')) {
+    $('formConfirmReset').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sb = getSupabaseClient();
+      const pass = ($('resetConfirmPassword')?.value || '');
+      const errEl = $('resetConfirmError');
+      const btn = $('btnConfirmResetSubmit');
+
+      if (!currentAuthUser?.email || !sb) {
+        showToast(tr('Sign in required.', 'පළමුව පිවිසෙන්න.'), 'error');
+        return;
+      }
+      if (!pass) {
+        if (errEl) {
+          errEl.textContent = tr('Please enter your account password.', 'කරුණාකර ඔබේ මුරපදය ඇතුළත් කරන්න.');
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      try {
+        const { error } = await sb.auth.signInWithPassword({
+          email: currentAuthUser.email,
+          password: pass
+        });
+        if (error) {
+          if (errEl) {
+            errEl.textContent = tr('Incorrect password. Data was NOT deleted.', 'මුරපදය වැරදියි. දත්ත මකා දැමුවේ නැත.');
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        state.db.customers = [];
+        state.db.seettuCustomers = [];
+        state.db.cheques = [];
+        state.db.seettuGroups = [];
+        await saveDb();
+        closeModal('modalConfirmReset');
+        renderAll();
+        showToast(tr('All data has been reset.', 'සියලු දත්ත මකා දමන ලදී.'), 'info');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
 
   // Seettu navigation, filters & forms
   $('btnNewSeettuSidebar').addEventListener('click', () => openSeettuGroupModal());

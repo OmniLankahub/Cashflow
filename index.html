@@ -579,7 +579,7 @@
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label for="secNewPin" data-si="නව මුරපදය (අකුරු 6+)">New Password (min 6 chars)</label>
+                      <label for="secNewPin" data-si="නව මුරපදය (අකුරු 6+)">New Password (6+ chars)</label>
                       <input type="password" id="secNewPin" minlength="6" placeholder="Min 6 characters" required />
                     </div>
                     <div class="form-group">
@@ -613,7 +613,7 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title">Data Backup &amp; Export</h2>
-                  <p class="card-sub">Auto-saved locally to <code>data/db.json</code> with daily snapshots</p>
+                  <p class="card-sub">Synced automatically to your private cloud account &amp; exportable anytime</p>
                 </div>
               </div>
               <div class="card-body">
@@ -640,6 +640,48 @@
         </section>
       </main>
     </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+      <button type="button" class="mob-nav-btn active" data-view="dashboard" data-biz="cheques">
+        <span class="mob-nav-icon">⊞</span>
+        <span class="mob-nav-lbl" data-si="පුවරුව">Home</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="cheques" data-biz="cheques">
+        <span class="mob-nav-icon">🧾</span>
+        <span class="mob-nav-lbl" data-si="චෙක්පත්">Cheques</span>
+      </button>
+      <button type="button" class="mob-nav-btn mob-nav-fab" id="mobBtnNewCheque" data-biz="cheques">
+        <span class="mob-nav-icon">＋</span>
+        <span class="mob-nav-lbl" data-si="නව චෙක්">New</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="returns" data-biz="cheques">
+        <span class="mob-nav-icon">↺</span>
+        <span class="mob-nav-lbl" data-si="ආපසු">Returns</span>
+      </button>
+
+      <button type="button" class="mob-nav-btn hidden" data-view="seettu-groups" data-biz="seettu">
+        <span class="mob-nav-icon">🪙</span>
+        <span class="mob-nav-lbl" data-si="සීට්ටු">Seettu</span>
+      </button>
+      <button type="button" class="mob-nav-btn mob-nav-fab hidden" id="mobBtnNewSeettu" data-biz="seettu">
+        <span class="mob-nav-icon">＋</span>
+        <span class="mob-nav-lbl" data-si="නව සීට්ටු">New</span>
+      </button>
+
+      <button type="button" class="mob-nav-btn" data-view="customers" data-biz="both">
+        <span class="mob-nav-icon">👥</span>
+        <span class="mob-nav-lbl" data-si="ගනුදෙනුකරු">Members</span>
+      </button>
+      <button type="button" class="mob-nav-btn hidden" data-view="settings" data-biz="seettu">
+        <span class="mob-nav-icon">⚙</span>
+        <span class="mob-nav-lbl" data-si="සැකසුම්">Settings</span>
+      </button>
+      <button type="button" class="mob-nav-btn hidden" id="mobBtnSwitchBiz" data-biz="seettu">
+        <span class="mob-nav-icon">⇄</span>
+        <span class="mob-nav-lbl" data-si="මාරු වන්න">Switch</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Toast Notification Container -->
@@ -1233,12 +1275,11 @@
   </div>
 
   <!-- WhatsApp Seettu Share Modal -->
-  <div id="modalSeettuWa" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop" data-close="modalSeettuWa"></div>
-    <div class="modal-card modal-lg">
+  <div class="modal-backdrop hidden" id="modalSeettuWa" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
       <div class="modal-header">
         <h3 id="modalSeettuWaTitle">WhatsApp Round Details</h3>
-        <button class="modal-close" data-close="modalSeettuWa">✕</button>
+        <button class="modal-close" data-close="modalSeettuWa">&times;</button>
       </div>
       <div class="modal-body">
         <div class="wa-modal-section">
@@ -1261,6 +1302,32 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" data-close="modalSeettuWa">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Password Confirmation for Reset All Data -->
+  <div class="modal-backdrop hidden" id="modalConfirmReset">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 data-si="සියලු දත්ත මැකීම තහවුරු කරන්න">Confirm Reset All Data</h3>
+        <button class="modal-close" data-close="modalConfirmReset">&times;</button>
+      </div>
+      <form id="formConfirmReset" autocomplete="off">
+        <div class="modal-body">
+          <p class="text-red" style="font-size:13px;margin:0 0 12px;" data-si="අවවාදයයි: මෙමගින් ඔබේ සියලු ගනුදෙනුකරුවන්, චෙක්පත් සහ සීට්ටු දත්ත මැකී යයි. තහවුරු කිරීමට ඔබේ ගිණුමේ මුරපදය ඇතුළත් කරන්න.">
+            Warning: This will permanently delete all your customers, cheques, and Seettu groups. Enter your account password to confirm.
+          </p>
+          <div class="form-group">
+            <label for="resetConfirmPassword" data-si="ගිණුමේ මුරපදය *">Account Password *</label>
+            <input type="password" id="resetConfirmPassword" placeholder="Enter your login password" required />
+          </div>
+          <div class="orbis-error hidden" id="resetConfirmError"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modalConfirmReset" data-si="අවලංගු කරන්න">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="btnConfirmResetSubmit" data-si="තහවුරු කර සියල්ල මකන්න">Verify &amp; Reset All Data</button>
+        </div>
+      </form>
     </div>
   </div>
 
