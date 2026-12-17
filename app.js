@@ -5371,8 +5371,8 @@ function applyOrbisAuthLanguage() {
 
   if ($('orbisPinTitle')) {
     $('orbisPinTitle').textContent = tr('Quick PIN', 'ඉක්මන් PIN');
-    $('orbisPinSub').textContent = tr('Enter your 4–6 digit PIN to unlock your workspace', 'ඔබේ පද්ධතිය විවෘත කිරීමට අංක 4–6 PIN අංකය ඇතුළත් කරන්න');
-    $('lblOrbisQuickPin').textContent = tr('Enter PIN (4–6 digits)', 'PIN අංකය (අංක 4–6)');
+    $('orbisPinSub').textContent = tr('Enter your 6-digit PIN to unlock your workspace', 'ඔබේ පද්ධතිය විවෘත කිරීමට කොටු 6යේ PIN අංකය ඇතුළත් කරන්න');
+    $('lblOrbisQuickPin').textContent = tr('Enter 6-Digit PIN', 'අංක 6ක PIN අංකය');
     $('orbisPinSubmitText').textContent = tr('Unlock with PIN', 'PIN වලින් විවෘත කරන්න');
     $('lblOrbisPinSwitch').textContent = tr('Different user or forgot PIN?', 'වෙනත් ගිණුමක් හෝ PIN අමතකද?');
     $('btnOrbisPinSwitchUser').textContent = tr('Sign Out / Use Password', 'Sign Out / මුරපදය භාවිතා කරන්න');
@@ -5509,6 +5509,77 @@ async function setUserPinHash(userId, pin) {
   localStorage.setItem('chequeflow_pin_' + userId, hashed);
 }
 
+function clearPinBoxes(containerId, hiddenInputId) {
+  const wrap = $(containerId);
+  if (wrap) {
+    wrap.querySelectorAll('.pin-box').forEach((b) => {
+      b.value = '';
+      b.classList.remove('is-filled');
+    });
+  }
+  if ($(hiddenInputId)) $(hiddenInputId).value = '';
+}
+
+function bindSixBoxPinInput(containerId, hiddenInputId, onComplete = null) {
+  const wrap = $(containerId);
+  if (!wrap) return;
+  const boxes = Array.from(wrap.querySelectorAll('.pin-box'));
+  const syncValue = () => {
+    const val = boxes.map((b) => b.value).join('');
+    if ($(hiddenInputId)) $(hiddenInputId).value = val;
+    boxes.forEach((b) => b.classList.toggle('is-filled', b.value.length > 0));
+    return val;
+  };
+
+  boxes.forEach((box, idx) => {
+    box.addEventListener('input', () => {
+      const clean = box.value.replace(/\D/g, '');
+      if (clean.length > 1) {
+        // Handle autofill/paste into single input
+        for (let i = 0; i < boxes.length; i++) {
+          boxes[i].value = clean[i] || '';
+        }
+        const v = syncValue();
+        const nextIdx = Math.min(clean.length, boxes.length - 1);
+        boxes[nextIdx].focus();
+        if (v.length === boxes.length && typeof onComplete === 'function') onComplete(v);
+        return;
+      }
+      box.value = clean;
+      const v = syncValue();
+      if (clean && idx < boxes.length - 1) {
+        boxes[idx + 1].focus();
+      } else if (clean && idx === boxes.length - 1 && v.length === boxes.length && typeof onComplete === 'function') {
+        onComplete(v);
+      }
+    });
+
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && idx > 0) {
+        boxes[idx - 1].value = '';
+        syncValue();
+        boxes[idx - 1].focus();
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        boxes[idx - 1].focus();
+      } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+        boxes[idx + 1].focus();
+      }
+    });
+
+    box.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, boxes.length);
+      if (!text) return;
+      for (let i = 0; i < boxes.length; i++) {
+        boxes[i].value = text[i] || '';
+      }
+      const v = syncValue();
+      boxes[Math.min(text.length, boxes.length - 1)].focus();
+      if (v.length === boxes.length && typeof onComplete === 'function') onComplete(v);
+    });
+  });
+}
+
 function showQuickPinScreen(user, dueToInactivity = false) {
   if (!user) return;
   currentAuthUser = user;
@@ -5525,7 +5596,7 @@ function showQuickPinScreen(user, dueToInactivity = false) {
   if ($('formOrbisPin')) $('formOrbisPin').classList.remove('hidden');
   if ($('orbisPinUserName')) $('orbisPinUserName').textContent = user.user_metadata?.display_name || tr('Owner', 'හිමිකරු');
   if ($('orbisPinUserEmail')) $('orbisPinUserEmail').textContent = user.email || '';
-  if ($('orbisQuickPin')) $('orbisQuickPin').value = '';
+  clearPinBoxes('orbisPinBoxes', 'orbisQuickPin');
   syncOrbisFieldLabels();
   applyOrbisAuthLanguage();
 
@@ -5538,7 +5609,7 @@ function showQuickPinScreen(user, dueToInactivity = false) {
       pinErr.classList.add('hidden');
     }
   }
-  setTimeout(() => $('orbisQuickPin')?.focus(), 80);
+  setTimeout(() => $('orbisPinBoxes')?.querySelector('.pin-box')?.focus(), 80);
 }
 
 async function completeSupabaseUnlock(user) {
@@ -5566,10 +5637,10 @@ async function completeSupabaseUnlock(user) {
       const hasPin = !!getUserPinHash(user.id);
       const skipped = localStorage.getItem('chequeflow_pin_skipped_' + user.id) === '1';
       if (!hasPin && !skipped && $('modalSetupQuickPin')) {
-        if ($('modalQuickPinInput')) $('modalQuickPinInput').value = '';
-        if ($('modalQuickPinConfirm')) $('modalQuickPinConfirm').value = '';
+        clearPinBoxes('modalQuickPinBoxes', 'modalQuickPinInput');
+        clearPinBoxes('modalQuickPinConfirmBoxes', 'modalQuickPinConfirm');
         openModal('modalSetupQuickPin');
-        setTimeout(() => $('modalQuickPinInput')?.focus(), 80);
+        setTimeout(() => $('modalQuickPinBoxes')?.querySelector('.pin-box')?.focus(), 80);
       }
     }, 340);
   } finally {
@@ -5868,11 +5939,20 @@ function initOrbisAuth() {
     });
   }
 
+  bindSixBoxPinInput('orbisPinBoxes', 'orbisQuickPin', () => {
+    $('formOrbisPin')?.requestSubmit();
+  });
+  bindSixBoxPinInput('modalQuickPinBoxes', 'modalQuickPinInput', () => {
+    $('modalQuickPinConfirmBoxes')?.querySelector('.pin-box')?.focus();
+  });
+  bindSixBoxPinInput('modalQuickPinConfirmBoxes', 'modalQuickPinConfirm');
+
   if ($('btnOrbisToggleQuickPin')) {
     $('btnOrbisToggleQuickPin').addEventListener('click', () => {
-      const inp = $('orbisQuickPin');
-      const show = inp.type === 'password';
-      inp.type = show ? 'text' : 'password';
+      const boxes = $('orbisPinBoxes')?.querySelectorAll('.pin-box');
+      if (!boxes || boxes.length === 0) return;
+      const show = boxes[0].type === 'password';
+      boxes.forEach((b) => { b.type = show ? 'text' : 'password'; });
       $('btnOrbisToggleQuickPin').textContent = show ? tr('Hide', 'සඟවන්න') : tr('Show', 'පෙන්වන්න');
     });
   }
@@ -5883,8 +5963,8 @@ function initOrbisAuth() {
       if (!currentAuthUser) return;
       const p1 = ($('modalQuickPinInput')?.value || '').trim();
       const p2 = ($('modalQuickPinConfirm')?.value || '').trim();
-      if (!/^\d{4,6}$/.test(p1)) {
-        showToast(tr('PIN must be 4–6 digits.', 'PIN අංකය ඉලක්කම් 4–6ක් විය යුතුය.'), 'error');
+      if (!/^\d{6}$/.test(p1)) {
+        showToast(tr('Please enter all 6 digits for your PIN.', 'කරුණාකර කොටු 6ටම අංක 6ක PIN එක ඇතුළත් කරන්න.'), 'error');
         return;
       }
       if (p1 !== p2) {
@@ -5894,7 +5974,7 @@ function initOrbisAuth() {
       await setUserPinHash(currentAuthUser.id, p1);
       localStorage.removeItem('chequeflow_pin_skipped_' + currentAuthUser.id);
       closeModal('modalSetupQuickPin');
-      showToast(tr('Quick PIN saved! Next time log in using just this PIN.', 'Quick PIN සුරැකුණා! ඊළඟ වතාවේ සිට PIN එකෙන්ම log විය හැක.'), 'success');
+      showToast(tr('6-Digit Quick PIN saved! Next time log in using just this PIN.', 'අංක 6 Quick PIN සුරැකුණා! ඊළඟ වතාවේ සිට PIN එකෙන්ම log විය හැක.'), 'success');
     });
   }
 
@@ -5928,6 +6008,8 @@ function initOrbisAuth() {
       const enteredHash = await hashQuickPin(pin, currentAuthUser.id);
       if (!expectedHash || enteredHash !== expectedHash) {
         showOrbisFormError(formEl, errEl, tr('Incorrect PIN. Try again or use Password.', 'PIN අංකය වැරදියි. නැවත උත්සාහ කරන්න.'));
+        clearPinBoxes('orbisPinBoxes', 'orbisQuickPin');
+        setTimeout(() => $('orbisPinBoxes')?.querySelector('.pin-box')?.focus(), 80);
         return;
       }
 

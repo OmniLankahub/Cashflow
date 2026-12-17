@@ -91,7 +91,7 @@
         <!-- Quick PIN Unlock Form (After Login) -->
         <form class="orbis-form hidden" id="formOrbisPin" autocomplete="off">
           <h1 class="orbis-form-title" id="orbisPinTitle">Quick PIN</h1>
-          <p class="orbis-form-sub" id="orbisPinSub">Enter your 4–6 digit PIN to unlock your workspace</p>
+          <p class="orbis-form-sub" id="orbisPinSub">Enter your 6-digit PIN to unlock your workspace</p>
 
           <div class="orbis-account-pill">
             <span class="orbis-account-icon">🔢</span>
@@ -101,12 +101,19 @@
             </div>
           </div>
 
-          <div class="orbis-field">
-            <span class="orbis-field-icon">🔢</span>
-            <input type="password" id="orbisQuickPin" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required />
-            <label for="orbisQuickPin" id="lblOrbisQuickPin">Enter PIN (4–6 digits)</label>
-            <button type="button" class="orbis-show-btn" id="btnOrbisToggleQuickPin">Show</button>
+          <div class="pin-boxes-header">
+            <span id="lblOrbisQuickPin">Enter 6-Digit PIN</span>
+            <button type="button" class="orbis-link-btn" id="btnOrbisToggleQuickPin">Show</button>
           </div>
+          <div class="pin-boxes-grid" id="orbisPinBoxes">
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 1" />
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 2" />
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 3" />
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 4" />
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 5" />
+            <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="PIN digit 6" />
+          </div>
+          <input type="hidden" id="orbisQuickPin" />
 
           <div class="orbis-error hidden" id="orbisPinError"></div>
 
@@ -1341,16 +1348,32 @@
       </div>
       <form id="formModalQuickPin" autocomplete="off">
         <div class="modal-body">
-          <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;" data-si="ඊළඟ වතාවේ සිට Email සහ Password නැතුව මෙම අංක 4–6 PIN එකෙන් විතරක් ඉක්මනින් log වෙන්න පුළුවන්.">
-            Set a 4–6 digit PIN so next time you can log in with just your PIN instead of typing your email and password every time.
+          <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;" data-si="ඊළඟ වතාවේ සිට Email සහ Password නැතුව මෙම කොටු 6 PIN එකෙන් විතරක් ඉක්මනින් log වෙන්න පුළුවන්.">
+            Set a 6-digit PIN so next time you can unlock with just 6 digits instead of typing email and password every time.
           </p>
           <div class="form-group">
-            <label for="modalQuickPinInput" data-si="PIN අංකය (ඉලක්කම් 4–6) *">Quick PIN (4–6 digits) *</label>
-            <input type="password" id="modalQuickPinInput" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="e.g. 2580" required />
+            <label data-si="අංක 6ක PIN අංකය *">Set 6-Digit PIN *</label>
+            <div class="pin-boxes-grid" id="modalQuickPinBoxes">
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+            </div>
+            <input type="hidden" id="modalQuickPinInput" />
           </div>
           <div class="form-group">
-            <label for="modalQuickPinConfirm" data-si="PIN තහවුරු කරන්න *">Confirm PIN *</label>
-            <input type="password" id="modalQuickPinConfirm" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="Repeat PIN" required />
+            <label data-si="PIN තහවුරු කරන්න (නැවත අංක 6) *">Confirm 6-Digit PIN *</label>
+            <div class="pin-boxes-grid" id="modalQuickPinConfirmBoxes">
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+              <input type="password" class="pin-box" inputmode="numeric" maxlength="1" pattern="[0-9]" />
+            </div>
+            <input type="hidden" id="modalQuickPinConfirm" />
           </div>
         </div>
         <div class="modal-footer">
