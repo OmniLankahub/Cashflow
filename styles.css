@@ -1461,7 +1461,7 @@ th.num, td.num { text-align: right; }
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 60;
+  z-index: 900;
 }
 
 .modal {
@@ -1668,7 +1668,7 @@ input:focus, select:focus {
 .empty-state { text-align: center; padding: 26px 16px; color: var(--text-muted); font-size: 13.5px; }
 
 /* Toast */
-.toast-container { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 90; }
+.toast-container { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 990; }
 .toast {
   background: #273043;
   color: #ffffff;
@@ -3234,8 +3234,9 @@ input:focus, select:focus {
   }
 
   .modal-backdrop {
-    padding: 10px;
+    padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px));
     align-items: flex-end;
+    z-index: 900;
   }
 
   .modal,
@@ -3244,8 +3245,9 @@ input:focus, select:focus {
   .modal-card {
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 90vh;
-    border-radius: 20px 20px 16px 16px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 20px;
   }
 
   .modal-header,
@@ -3253,6 +3255,10 @@ input:focus, select:focus {
   .modal-footer {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .modal-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .launcher-inner {
