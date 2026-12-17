@@ -1677,6 +1677,22 @@ function openNewChequeModal(editId = null) {
   openModal('modalCheque');
 }
 
+async function quickDepositChequeMobile(chequeId) {
+  const c = state.db.cheques.find((x) => x.id === chequeId);
+  if (!c) return;
+  if (!getDueMeta(c).isDueNow) {
+    showToast(`Cannot deposit before cheque date (${c.chequeDate}).`, 'error');
+    return;
+  }
+  c.status = 'deposited';
+  c.depositDate = todayIso();
+  c.depositBankAccount = c.depositBankAccount || '';
+  c.depositSlipNo = c.depositSlipNo || '';
+  await saveDb();
+  renderAll();
+  showToast(tr(`Cheque #${fmtChequeNo(c.chequeNumber)} marked Deposited!`, `චෙක් #${fmtChequeNo(c.chequeNumber)} තැන්පත් කළා!`), 'success');
+}
+
 function openDepositModal(chequeId) {
   const c = state.db.cheques.find((x) => x.id === chequeId);
   if (!c) return;
@@ -2610,7 +2626,13 @@ async function handleActionClick(e) {
     showToast(`Round ${r.roundNo} marked Paid! Winner payout: ${fmtShortMoney(r.payoutAmount)}`, 'success');
   }
   else if (action === 'hold') openHoldModal(id);
-  else if (action === 'deposit') openDepositModal(id);
+  else if (action === 'deposit') {
+    if (window.innerWidth <= 768) {
+      await quickDepositChequeMobile(id);
+    } else {
+      openDepositModal(id);
+    }
+  }
   else if (action === 'return') openReturnModal(id);
   else if (action === 'recover') openRecoveryModal(id);
   else if (action === 'receipt') openReceiptModal(id);
