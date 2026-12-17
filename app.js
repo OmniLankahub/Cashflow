@@ -5,7 +5,7 @@ const state = {
   db: {
     version: 1,
     settings: {
-      businessName: 'ChequeFlow PD Finance',
+      businessName: 'OmniLanka Hub',
       defaultRatePercent: 3,
       depositReminderTime: '09:00',
       customBanks: [],
@@ -191,7 +191,7 @@ async function loadDb() {
   }
 
   const dbKey = getUserDbStorageKey();
-  const displayName = currentAuthUser.user_metadata?.display_name || 'ChequeFlow Finance';
+  const displayName = currentAuthUser.user_metadata?.display_name || 'OmniLanka Hub';
   state.db.settings.businessName = displayName;
 
   const sb = getSupabaseClient();
@@ -332,7 +332,7 @@ function normalizeDb(data) {
   state.db = {
     version: data.version || 1,
     settings: {
-      businessName: data.settings?.businessName || 'ChequeFlow PD Finance',
+      businessName: data.settings?.businessName || 'OmniLanka Hub',
       defaultRatePercent: Number(data.settings?.defaultRatePercent ?? 3),
       depositReminderTime: data.settings?.depositReminderTime || '09:00',
       customBanks: Array.isArray(data.settings?.customBanks) ? data.settings.customBanks : [],
@@ -571,7 +571,7 @@ function showBusinessLauncher() {
   state.businessMode = null;
   $('businessLauncher').classList.remove('hidden');
   $('appShell').classList.add('hidden');
-  $('launcherBusinessName').textContent = state.db.settings.businessName || 'ChequeFlow Finance';
+  $('launcherBusinessName').textContent = state.db.settings.businessName || 'OmniLanka Hub';
   $('hubTodayDate').textContent = new Date().toLocaleDateString('en-US', {
     weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
   });
@@ -632,7 +632,7 @@ function renderAll() {
     showBusinessLauncher();
     return;
   }
-  $('sidebarBusinessName').textContent = state.db.settings.businessName || 'ChequeFlow';
+  $('sidebarBusinessName').textContent = state.db.settings.businessName || 'OmniLanka Hub';
   $('sidebarBizLabel').textContent = state.businessMode === 'seettu'
     ? tr('Bidding Seettuwa', 'වෙන්දේසි සීට්ටුව')
     : tr('PD Cheques', 'PD චෙක්පත්');
@@ -2750,7 +2750,7 @@ function bindEvents() {
 
   // Settings & Reminders
   $('btnSaveBusinessSettings').addEventListener('click', async () => {
-    state.db.settings.businessName = $('inputBusinessName').value.trim() || 'ChequeFlow PD Finance';
+    state.db.settings.businessName = $('inputBusinessName').value.trim() || 'OmniLanka Hub';
     state.db.settings.defaultRatePercent = Number($('inputDefaultRate').value ?? 3);
     await saveDb();
     renderAll();
@@ -2806,7 +2806,7 @@ function bindEvents() {
   // Export / Import / Sample
   $('btnExportJson').addEventListener('click', () => {
     downloadFile(
-      `chequeflow-backup-${todayIso()}.json`,
+      `omnilankahub-backup-${todayIso()}.json`,
       JSON.stringify(state.db, null, 2),
       'application/json'
     );
@@ -3287,7 +3287,7 @@ function fireBrowserDueNotification() {
   const dueNow = state.db.cheques.filter((c) => getDueMeta(c).isDueNow);
   if (dueNow.length === 0) return;
   const total = dueNow.reduce((s, c) => s + (Number(c.amount) || 0), 0);
-  new Notification('ChequeFlow Deposit Alert', {
+  new Notification('OmniLanka Hub Deposit Alert', {
     body: `${dueNow.length} cheque(s) totaling ${fmtShortMoney(total)} are due for bank deposit today/overdue!`
   });
 }
@@ -4912,24 +4912,16 @@ function isOrbisInactiveExpired() {
 
 function applyOrbisAuthLanguage() {
   if (!$('authGate')) return;
-  $('orbisBrandName').textContent = state.db?.settings?.businessName || 'ChequeFlow';
+  $('orbisBrandName').textContent = 'OmniLanka Hub';
   if (orbisIsSignup) {
     $('orbisWelcomeTitle').textContent = tr('HELLO, FRIEND', 'ආයුබෝවන්');
-    $('orbisWelcomeSub').textContent = tr('VERIFY YOUR REAL EMAIL', 'සැබෑ ඊමේල් තහවුරු කිරීම');
-    $('orbisWelcomeDesc').textContent = tr(
-      'We will send a real verification code to your email inbox. Your ChequeFlow & Seettu data stays private to your account.',
-      'ඔබේ සැබෑ ඊමේල් ගිණුමටම OTP කේතය එවනු ඇත. ඔබේ දත්ත ඔබට පමණක් ආරක්ෂිතව වෙන්ව පවතී.'
-    );
+    $('orbisWelcomeSub').textContent = tr('CREATE YOUR ACCOUNT', 'ඔබේ ගිණුම සාදන්න');
   } else {
     $('orbisWelcomeTitle').textContent = tr('WELCOME BACK', 'සාදරයෙන් පිළිගනිමු');
     $('orbisWelcomeSub').textContent = tr('YOUR FINANCE WORKSPACE, IN ONE PLACE', 'ඔබේ සියලු මූල්‍ය කටයුතු එකම තැනකින්');
-    $('orbisWelcomeDesc').textContent = tr(
-      'Sign in with a real Email OTP or your Password to access your private PD cheques & Bidding Seettuwa workspace.',
-      'ඔබේ ඊමේල් OTP හෝ මුරපදය මගින් පිවිස PD චෙක්පත් සහ වෙන්දේසි සීට්ටු කළමනාකරණය කරන්න.'
-    );
   }
-
-  $('orbisDefaultHint').textContent = tr('Protected by Supabase Auth · 5m Auto-Logout', 'Supabase ආරක්ෂිත පිවිසුම · විනාඩි 5 Auto-Logout');
+  if ($('orbisWelcomeDesc')) $('orbisWelcomeDesc').textContent = '';
+  if ($('orbisDefaultHint')) $('orbisDefaultHint').textContent = '';
 
   $('orbisLoginTitle').textContent = tr('Sign in', 'පිවිසෙන්න');
   $('orbisLoginSub').textContent = tr('Enter your registered email and password', 'ඔබේ ඊමේල් ලිපිනය සහ මුරපදය ඇතුළත් කරන්න');
@@ -4941,7 +4933,7 @@ function applyOrbisAuthLanguage() {
   $('btnOrbisToSignup').textContent = tr('Create Account', 'ගිණුමක් සාදන්න');
 
   $('orbisSignupTitle').textContent = tr('Create Account', 'නව ගිණුමක් සාදන්න');
-  $('orbisSignupSub').textContent = tr('Create your private ChequeFlow & Seettu account', 'ඔබේ පුද්ගලික ChequeFlow සහ සීට්ටු ගිණුම සාදන්න');
+  $('orbisSignupSub').textContent = tr('Create your private OmniLanka Hub account', 'ඔබේ පුද්ගලික OmniLanka Hub ගිණුම සාදන්න');
   $('lblOrbisSignupName').textContent = tr('Business / Owner Name', 'ව්‍යාපාරයේ / හිමිකරුගේ නම');
   $('lblOrbisSignupUser').textContent = tr('Email Address', 'ඊමේල් ලිපිනය');
   $('lblOrbisSignupPass').textContent = tr('Set Password (min 6 chars)', 'මුරපදය සකසන්න (අකුරු 6+)');
@@ -5268,7 +5260,7 @@ function initOrbisAuth() {
     if (!sb) throw new Error('Supabase client failed to load. Check internet connection.');
     const redirectUrl = window.location.protocol.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://amilaniranjana5054-crypto.github.io/Cashflow/';
+      : 'https://omnilankahub.github.io/Cashflow/';
     const { data, error } = await sb.auth.signUp({
       email,
       password,
