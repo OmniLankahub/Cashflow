@@ -1344,6 +1344,7 @@ function renderCustomersTable() {
                 <div class="action-group">
                   <button class="btn btn-xs btn-outline" data-action="view-customer" data-id="${esc(cust.id)}">Profile</button>
                   <button class="btn btn-xs btn-outline" data-action="edit-customer" data-id="${esc(cust.id)}">Edit</button>
+                  <button class="btn btn-xs btn-danger-outline" data-action="delete-customer" data-id="${esc(cust.id)}">${tr('Delete', 'මකන්න')}</button>
                 </div>
               </td>
             </tr>
@@ -1407,6 +1408,7 @@ function renderCustomersTable() {
               <div class="action-group">
                 <button class="btn btn-xs btn-outline" data-action="view-customer" data-id="${esc(cust.id)}">Profile</button>
                 <button class="btn btn-xs btn-outline" data-action="edit-customer" data-id="${esc(cust.id)}">Edit</button>
+                <button class="btn btn-xs btn-danger-outline" data-action="delete-customer" data-id="${esc(cust.id)}">${tr('Delete', 'මකන්න')}</button>
               </div>
             </td>
           </tr>
@@ -2203,6 +2205,7 @@ function openCustomerModal(editId = null) {
   const blkRow = $('custBlacklisted')?.closest('.form-group');
   if (blkRow) blkRow.classList.toggle('hidden', isSeettu);
 
+  const delBtn = $('btnDeleteCustomerModal');
   if (editId) {
     const cust = getCustomer(editId);
     if (!cust) return;
@@ -2214,10 +2217,47 @@ function openCustomerModal(editId = null) {
     $('custAddress').value = cust.address || '';
     $('custNotes').value = cust.notes || '';
     $('custBlacklisted').checked = !!cust.blacklisted;
+    if (delBtn) delBtn.classList.remove('hidden');
   } else {
     $('modalCustomerTitle').textContent = isSeettu ? tr('Add Seettu Member', 'නව සීට්ටු සාමාජිකයා') : 'Add Customer';
+    if (delBtn) delBtn.classList.add('hidden');
   }
   openModal('modalCustomer');
+}
+
+async function deleteCustomerById(customerId) {
+  const isSeettu = state.businessMode === 'seettu';
+  const cust = getCustomer(customerId);
+  if (!cust) return;
+
+  if (isSeettu) {
+    if (!confirm(tr(`Delete Seettu member "${cust.name}"? They will also be unassigned from any Seettu slots.`, `"${cust.name}" සීට්ටු සාමාජිකයා මකා දමන්නද?`))) return;
+    state.db.seettuCustomers = (state.db.seettuCustomers || []).filter((c) => c.id !== customerId);
+    for (const g of (state.db.seettuGroups || [])) {
+      for (const m of (g.members || [])) {
+        if (m.customerId === customerId) m.customerId = '';
+      }
+    }
+    await saveDb();
+    closeModal('modalCustomer');
+    closeModal('modalCustomerProfile');
+    renderAll();
+    showToast(tr(`"${cust.name}" deleted.`, `"${cust.name}" මකා දමන ලදී.`), 'info');
+    return;
+  }
+
+  const chqCount = state.db.cheques.filter((c) => c.customerId === customerId).length;
+  const msg = chqCount > 0
+    ? tr(`"${cust.name}" has ${chqCount} cheque record(s). Delete this customer anyway?`, `"${cust.name}" සතුව චෙක්පත් ${chqCount}ක් ඇත. එසේම මකා දමන්නද?`)
+    : tr(`Delete customer "${cust.name}"?`, `"${cust.name}" ගනුදෙනුකරු මකා දමන්නද?`);
+  if (!confirm(msg)) return;
+
+  state.db.customers = state.db.customers.filter((c) => c.id !== customerId);
+  await saveDb();
+  closeModal('modalCustomer');
+  closeModal('modalCustomerProfile');
+  renderAll();
+  showToast(tr(`"${cust.name}" deleted.`, `"${cust.name}" මකා දමන ලදී.`), 'info');
 }
 
 function openCustomerProfile(customerId) {
@@ -2528,6 +2568,7 @@ async function handleActionClick(e) {
   else if (action === 'edit-cheque') openNewChequeModal(id);
   else if (action === 'view-customer') openCustomerProfile(id);
   else if (action === 'edit-customer') openCustomerModal(id);
+  else if (action === 'delete-customer') await deleteCustomerById(id);
   else if (action === 'clear') {
     const c = state.db.cheques.find((x) => x.id === id);
     if (!c) return;
@@ -2956,6 +2997,12 @@ function bindEvents() {
 
   // Print receipt
   $('btnPrintReceipt').addEventListener('click', () => window.print());
+  if ($('btnDeleteCustomerModal')) {
+    $('btnDeleteCustomerModal').addEventListener('click', async () => {
+      const editId = $('customerEditId').value;
+      if (editId) await deleteCustomerById(editId);
+    });
+  }
 
   // Settings & Reminders
   $('btnSaveBusinessSettings').addEventListener('click', async () => {
