@@ -702,7 +702,15 @@ function enterBusiness(mode, targetView = null) {
     btn.classList.toggle('hidden', !visible);
   });
 
-  const view = targetView || (mode === 'seettu' ? 'seettu-groups' : 'dashboard');
+  const isSeettu = mode === 'seettu';
+  $('topbarSearchBox')?.classList.toggle('hidden', isSeettu);
+  if (isSeettu) {
+    state.searchQuery = '';
+    const searchInput = $('globalSearchInput');
+    if (searchInput) searchInput.value = '';
+  }
+
+  const view = targetView || (isSeettu ? 'seettu-groups' : 'dashboard');
   switchView(view);
 }
 
@@ -2566,7 +2574,14 @@ async function handleActionClick(e) {
     showToast('Seettu group deleted.');
   }
   else if (action === 'seettu-select-round') {
-    state.activeSeettuRoundNo = Number(btn.dataset.round) || 1;
+    const g = (state.db.seettuGroups || []).find((x) => x.id === state.activeSeettuGroupId);
+    const targetR = Number(btn.dataset.round) || 1;
+    const maxUnlocked = g ? getSeettuMaxUnlockedRoundNo(g) : targetR;
+    if (targetR > maxUnlocked) {
+      showToast(tr(`Round ${targetR} is frozen. Mark Round ${maxUnlocked} Paid first.`, `වටය ${targetR} අගුළු දමා ඇත. පළමුව වටය ${maxUnlocked} ගෙවා අවසන් කරන්න.`), 'info');
+      return;
+    }
+    state.activeSeettuRoundNo = targetR;
     renderSeettuDetail();
   }
   else if (action === 'seettu-tab') {
@@ -2613,17 +2628,25 @@ async function handleActionClick(e) {
     const g = (state.db.seettuGroups || []).find((x) => x.id === id);
     const r = g?.rounds?.find((x) => x.roundNo === rNo);
     if (!g || !r) return;
-    if (!r.winnerSlotNo) {
+    const isOwnerR = r.roundNo === 1 && r.isOwnerRound !== false;
+    const auctionAmt = Number(r.auctionAmount ?? r.bidDiscount) || 0;
+    if (!r.winnerSlotNo || (!isOwnerR && auctionAmt <= 0)) {
       openSeettuWinnerModal(id, rNo, true);
-      showToast('Select the round winner and auction amount to complete payout.', 'info');
+      showToast(tr('Select the winner and enter the Bid / Auction amount first.', 'පළමුව ජයග්‍රාහක සහ වෙන්දේසි මුදල ඇතුළත් කරන්න.'), 'info');
       return;
     }
-    const auctionAmt = Number(r.auctionAmount ?? r.bidDiscount) || 0;
     settleSeettuRoundPayout(g, r, r.winnerSlotNo, auctionAmt, todayIso(), true);
+    const nextRound = (g.rounds || []).find((x) => x.roundNo > r.roundNo && x.payoutStatus !== 'paid');
+    if (nextRound) state.activeSeettuRoundNo = nextRound.roundNo;
     await saveDb();
     renderAll();
     launchConfetti();
-    showToast(`Round ${r.roundNo} marked Paid! Winner payout: ${fmtShortMoney(r.payoutAmount)}`, 'success');
+    showToast(
+      nextRound
+        ? tr(`Round ${r.roundNo} Paid! Moved to Round ${nextRound.roundNo}.`, `වටය ${r.roundNo} ගෙවා අවසන්! වටය ${nextRound.roundNo} වෙත මාරු විය.`)
+        : `Round ${r.roundNo} marked Paid! Winner payout: ${fmtShortMoney(r.payoutAmount)}`,
+      'success'
+    );
   }
   else if (action === 'hold') openHoldModal(id);
   else if (action === 'deposit') {
@@ -4280,12 +4303,27 @@ function renderSeettuGroups() {
   }).join('')}</div>`;
 }
 
+function getSeettuMaxUnlockedRoundNo(group) {
+  const rounds = group?.rounds || [];
+  const firstUnpaid = rounds.find((r) => r.payoutStatus !== 'paid');
+  return firstUnpaid ? firstUnpaid.roundNo : (rounds.length || 1);
+}
+
+function isSeettuCollectionUnlocked(group, round) {
+  if (!group || !round) return false;
+  if (round.roundNo > getSeettuMaxUnlockedRoundNo(group)) return false;
+  if (!round.winnerSlotNo) return false;
+  const isOwnerRound = round.roundNo === 1 && round.isOwnerRound !== false;
+  const auctionAmt = Number(round.auctionAmount ?? round.bidDiscount) || 0;
+  if (!isOwnerRound && auctionAmt <= 0) return false;
+  return true;
+}
+
 function openSeettuDetail(groupId) {
   const g = (state.db.seettuGroups || []).find((x) => x.id === groupId);
   if (!g) return;
-  const gs = getSeettuGroupStats(g);
   state.activeSeettuGroupId = groupId;
-  state.activeSeettuRoundNo = gs.currentRound ? gs.currentRound.roundNo : 1;
+  state.activeSeettuRoundNo = getSeettuMaxUnlockedRoundNo(g);
   state.seettuDetailTab = 'round';
   state.seettuMemberFilter = 'all';
   switchView('seettu-detail');
@@ -4302,25 +4340,33 @@ function renderSeettuDetail() {
 
   const gs = getSeettuGroupStats(g);
   const rounds = g.rounds || [];
+  const maxUnlockedRoundNo = getSeettuMaxUnlockedRoundNo(g);
+  if (state.activeSeettuRoundNo > maxUnlockedRoundNo) {
+    state.activeSeettuRoundNo = maxUnlockedRoundNo;
+  }
   const members = [...(g.members || [])].sort((a, b) => a.turnNo - b.turnNo || a.slotNo - b.slotNo);
   const round = rounds.find((r) => r.roundNo === state.activeSeettuRoundNo) || rounds[0];
   const inst = Number(g.installmentAmount) || 0;
 
   let roundCollected = 0;
-  if (round) {
-    for (const m of members) {
-      if (round.winnerSlotNo === m.slotNo) continue;
-      roundCollected += Number(round.payments?.[m.slotNo]?.paidAmount) || 0;
-    }
-  }
-  const winMember = round?.winnerSlotNo ? members.find((m) => m.slotNo === round.winnerSlotNo) : null;
-  const winCust = winMember?.customerId ? getCustomer(winMember.customerId) : null;
   const isOwnerRound = !!(round && round.roundNo === 1 && round.isOwnerRound !== false);
   const roundAuctionAmt = round ? (Number(round.auctionAmount ?? round.bidDiscount) || 0) : 0;
   const roundRental = round ? getSeettuRoundRental(g, round) : inst;
   const netPayout = round ? getSeettuRoundWinnerPayout(g, round) : 0;
   const payingMembersCount = round?.winnerSlotNo ? Math.max(1, members.length - 1) : Math.max(1, members.length);
+  let paidMembersCount = 0;
+  if (round) {
+    for (const m of members) {
+      if (round.winnerSlotNo === m.slotNo) continue;
+      const amt = Number(round.payments?.[m.slotNo]?.paidAmount) || 0;
+      roundCollected += amt;
+      if (amt >= roundRental - 0.01 && roundRental > 0) paidMembersCount++;
+    }
+  }
+  const winMember = round?.winnerSlotNo ? members.find((m) => m.slotNo === round.winnerSlotNo) : null;
+  const winCust = winMember?.customerId ? getCustomer(winMember.customerId) : null;
   const roundTargetTotal = Number((roundRental * payingMembersCount).toFixed(2));
+  const collectionUnlocked = isSeettuCollectionUnlocked(g, round);
   if (!['round', 'members', 'matrix'].includes(state.seettuDetailTab)) {
     state.seettuDetailTab = 'round';
   }
@@ -4350,15 +4396,21 @@ function renderSeettuDetail() {
       <div class="card fin-card">
         <div class="card-header fin-card-header" style="flex-wrap:wrap;">
           <div>
-            <h3 class="card-title">Select Round</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 class="card-title">Select Round</h3>
+              <span class="seettu-count-pill" title="Members paid this round">${paidMembersCount} / ${payingMembersCount} ${tr('Paid', 'ගෙවා ඇත')}</span>
+            </div>
             <p class="card-sub">Click any round to collect member installments or pay the winner</p>
           </div>
           <div class="round-pills">
-            ${rounds.map((r) => `
-              <button type="button" class="round-pill ${r.roundNo === round.roundNo ? 'active' : ''} ${r.payoutStatus === 'paid' ? 'is-paid' : ''}" data-action="seettu-select-round" data-round="${r.roundNo}">
-                R${r.roundNo}${r.payoutStatus === 'paid' ? ' ✓' : ''}
-              </button>
-            `).join('')}
+            ${rounds.map((r) => {
+              const isLocked = r.roundNo > maxUnlockedRoundNo;
+              return `
+                <button type="button" class="round-pill ${r.roundNo === round.roundNo ? 'active' : ''} ${r.payoutStatus === 'paid' ? 'is-paid' : ''} ${isLocked ? 'is-locked' : ''}" data-action="seettu-select-round" data-round="${r.roundNo}" ${isLocked ? `title="Pay Round ${maxUnlockedRoundNo} first"` : ''}>
+                  ${isLocked ? '🔒 ' : ''}R${r.roundNo}${r.payoutStatus === 'paid' ? ' ✓' : ''}
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
         <div class="card-body">
@@ -4372,6 +4424,7 @@ function renderSeettuDetail() {
                 <div class="round-summary-head">
                   <div class="round-summary-title">
                     <span class="round-title-num">${tr('Round', 'වටය')} ${round.roundNo}</span>
+                    <span class="seettu-count-pill">${paidMembersCount} / ${payingMembersCount}</span>
                     <span class="chip ${isOwnerRound ? 'chip-deposited' : 'chip-upcoming'}">${isOwnerRound ? tr('Owner Turn (Round 1)', 'හිමිකරුගේ වටය (1)') : tr('Auction Round', 'වෙන්දේසි වටය')}</span>
                     <span class="round-due-tag">${tr('Due', 'දිනය')}: ${esc(round.dueDate)}</span>
                     ${round.payoutStatus === 'paid' ? `<span class="chip chip-settled">${tr('Paid', 'ගෙවා ඇත')} ${esc(round.payoutDate || '')}</span>` : `<span class="chip chip-due-today">${tr('Payout Pending', 'ගෙවීම ඉතිරි')}</span>`}
@@ -4397,7 +4450,7 @@ function renderSeettuDetail() {
                     <div class="round-stat-sub">${payingMembersCount} ${tr('paying member(s)', 'දෙනෙකු ගෙවයි')}</div>
                   </div>
                   <div class="round-stat-card rs-teal">
-                    <div class="round-stat-label">${tr('Collected', 'එකතු කළ මුදල')} (${collectPct}%)</div>
+                    <div class="round-stat-label">${tr('Collected', 'එකතු කළ මුදල')} (${paidMembersCount}/${payingMembersCount} · ${collectPct}%)</div>
                     <div class="round-stat-value text-green">${fmtMoney(roundCollected)}</div>
                     <div class="round-stat-sub">${tr('of', '/')} ${fmtMoney(roundTargetTotal)}</div>
                     <div class="progress-track" style="margin:4px 0 0;height:6px;"><div class="progress-fill" style="width:${collectPct}%"></div></div>
@@ -4411,6 +4464,20 @@ function renderSeettuDetail() {
               </div>
             `;
           })()}
+
+          ${!collectionUnlocked ? `
+            <div class="round-lock-banner">
+              <span>🔒 ${tr(
+                isOwnerRound
+                  ? 'Collection frozen: Select the Round 1 Winner first.'
+                  : 'Collection frozen: Set the Winner & enter the Bid / Auction amount before collecting payments.',
+                isOwnerRound
+                  ? 'ගෙවීම් අගුළු දමා ඇත: පළමුව 1වන වටයේ ජයග්‍රාහක තෝරන්න.'
+                  : 'ගෙවීම් අගුළු දමා ඇත: මුදල් එකතු කිරීමට පෙර ජයග්‍රාහක සහ වෙන්දේසි මුදල (Bid Amount) ඇතුළත් කරන්න.'
+              )}</span>
+              <button type="button" class="btn btn-xs btn-primary" data-action="seettu-winner" data-id="${esc(g.id)}" data-round="${round.roundNo}">🏆 ${tr('Set Winner & Auction', 'ජයග්‍රාහක සහ වෙන්දේසිය')}</button>
+            </div>
+          ` : ''}
 
           <div class="table-wrap mt-12">
             <table>
@@ -4452,9 +4519,11 @@ function renderSeettuDetail() {
                         <div class="row-actions-inline">
                           ${isWin
                             ? `<span class="chip chip-settled">${isOwnerRound ? 'Owner Turn' : 'Winner · No Rental'}</span>`
-                            : bal > 0.01
-                              ? `<button class="btn btn-xs btn-success" data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${round.roundNo}" data-slot="${m.slotNo}">Collect</button>`
-                              : `<button class="btn btn-xs btn-outline" data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${round.roundNo}" data-slot="${m.slotNo}">Paid ✓</button>`}
+                            : !collectionUnlocked
+                              ? `<button class="btn btn-xs btn-outline" disabled title="${tr('Set Winner & Bid Amount first', 'පළමුව ජයග්‍රාහක සහ වෙන්දේසි මුදල දමන්න')}">🔒 Frozen</button>`
+                              : bal > 0.01
+                                ? `<button class="btn btn-xs btn-success" data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${round.roundNo}" data-slot="${m.slotNo}">Collect</button>`
+                                : `<button class="btn btn-xs btn-outline" data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${round.roundNo}" data-slot="${m.slotNo}">Paid ✓</button>`}
                           <button class="btn btn-xs btn-wa" data-action="seettu-wa-member" data-id="${esc(g.id)}" data-round="${round.roundNo}" data-slot="${m.slotNo}" title="${tr('Send full round details via WhatsApp', 'WhatsApp මගින් සම්පූර්ණ විස්තර යවන්න')}">💬 WA</button>
                         </div>
                       </td>
@@ -4526,12 +4595,15 @@ function renderSeettuDetail() {
                       const paid = Number(r.payments?.[m.slotNo]?.paidAmount) || 0;
                       const won = r.winnerSlotNo === m.slotNo;
                       const isDue = r.dueDate <= todayIso();
+                      const rUnlocked = isSeettuCollectionUnlocked(g, r);
                       let cls = 'matrix-upcoming', txt = '—';
-                      if (won) { cls = 'matrix-paid'; txt = '★ Win'; }
+                      if (r.roundNo > maxUnlockedRoundNo) { cls = 'matrix-upcoming'; txt = '🔒'; }
+                      else if (won) { cls = 'matrix-paid'; txt = '★ Win'; }
                       else if (paid >= rInst - 0.01) { cls = 'matrix-paid'; txt = '✓'; }
                       else if (paid > 0) { cls = 'matrix-partial'; txt = fmtShortMoney(paid).replace('Rs. ', ''); }
+                      else if (!rUnlocked) { cls = 'matrix-upcoming'; txt = '🔒'; }
                       else if (isDue) { cls = 'matrix-due'; txt = 'Due'; }
-                      return `<td class="matrix-cell ${cls}" style="cursor:pointer;" data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${r.roundNo}" data-slot="${m.slotNo}">${txt}</td>`;
+                      return `<td class="matrix-cell ${cls}" style="cursor:${rUnlocked ? 'pointer' : 'not-allowed'};" ${rUnlocked ? `data-action="seettu-collect" data-id="${esc(g.id)}" data-round="${r.roundNo}" data-slot="${m.slotNo}"` : ''}>${txt}</td>`;
                     }).join('')}
                   </tr>
                 `;
@@ -4833,6 +4905,16 @@ async function quickToggleSeettuCollection(groupId, roundNo, slotNo) {
   const m = g?.members?.find((x) => x.slotNo === slotNo);
   if (!g || !r || !m) return;
   if (r.winnerSlotNo === slotNo) return;
+  if (!isSeettuCollectionUnlocked(g, r)) {
+    const maxR = getSeettuMaxUnlockedRoundNo(g);
+    showToast(
+      r.roundNo > maxR
+        ? tr(`Round ${r.roundNo} is frozen. Mark Round ${maxR} Paid first.`, `වටය ${r.roundNo} අගුළු දමා ඇත. පළමුව වටය ${maxR} ගෙවා අවසන් කරන්න.`)
+        : tr('Set Winner & Bid Amount first before collecting payments.', 'ගෙවීම් එකතු කිරීමට පෙර ජයග්‍රාහක සහ වෙන්දේසි මුදල ඇතුළත් කරන්න.'),
+      'info'
+    );
+    return;
+  }
 
   if (!r.payments) r.payments = {};
   const inst = getSeettuRoundRental(g, r);
@@ -4993,6 +5075,10 @@ async function saveSeettuWinnerFromForm() {
   const isPaid = $('swPaid').checked;
   settleSeettuRoundPayout(g, r, winnerSlotNo, auctionAmt, payoutDate, isPaid);
   const perMember = getSeettuRoundRental(g, r);
+  if (r.payoutStatus === 'paid') {
+    const nextRound = (g.rounds || []).find((x) => x.roundNo > r.roundNo && x.payoutStatus !== 'paid');
+    if (nextRound) state.activeSeettuRoundNo = nextRound.roundNo;
+  }
   await saveDb();
   closeModal('modalSeettuWinner');
   renderAll();
