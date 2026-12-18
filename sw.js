@@ -1,12 +1,12 @@
-const CACHE_NAME = 'omnilankahub-pwa-v1';
+const CACHE_NAME = 'omnilankahub-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

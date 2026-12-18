@@ -5600,6 +5600,7 @@ function animateOrbisLiquidWave(toSignup) {
 
 const ORBIS_PIN_LOCKED_KEY = 'chequeflow_pin_locked';
 const ORBIS_TAB_UNLOCKED_KEY = 'chequeflow_tab_unlocked';
+const ORBIS_FORCE_PASSWORD_KEY = 'chequeflow_force_password';
 let isUnlockingAuth = false;
 
 async function hashQuickPin(pin, userId) {
@@ -5730,13 +5731,46 @@ function showQuickPinScreen(user, dueToInactivity = false) {
   setTimeout(() => $('orbisPinBoxes')?.querySelector('.pin-box')?.focus(), 80);
 }
 
-async function completeSupabaseUnlock(user) {
+async function handleRestoredSupabaseSession(user) {
+  if (!user) {
+    await logoutOrbisAuth(false, true);
+    return;
+  }
+  if (localStorage.getItem(ORBIS_FORCE_PASSWORD_KEY) === '1') {
+    await logoutOrbisAuth(false, true);
+    return;
+  }
+  const hasPin = !!getUserPinHash(user.id);
+  const isLocked = localStorage.getItem(ORBIS_PIN_LOCKED_KEY) === '1';
+  const tabUnlocked = sessionStorage.getItem(ORBIS_TAB_UNLOCKED_KEY) === '1';
+  if (isOrbisInactiveExpired()) {
+    if (hasPin) showQuickPinScreen(user, true);
+    else await logoutOrbisAuth(true, true);
+    return;
+  }
+  if (hasPin && (isLocked || !tabUnlocked)) {
+    showQuickPinScreen(user, false);
+    return;
+  }
+  if (!hasPin && isLocked) {
+    await logoutOrbisAuth(true, true);
+    return;
+  }
+  await completeSupabaseUnlock(user, { explicit: true });
+}
+
+async function completeSupabaseUnlock(user, options = {}) {
   if (!user || isUnlockingAuth) return;
+  if (!options.explicit) {
+    await handleRestoredSupabaseSession(user);
+    return;
+  }
   if (currentAuthUser?.id === user.id && $('authGate')?.classList.contains('hidden')) return;
   isUnlockingAuth = true;
   try {
     currentAuthUser = user;
     localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
+    localStorage.removeItem(ORBIS_FORCE_PASSWORD_KEY);
     sessionStorage.setItem(ORBIS_TAB_UNLOCKED_KEY, '1');
     recordOrbisActivity(true);
     await loadDb();
@@ -5772,14 +5806,26 @@ async function logoutOrbisAuth(dueToInactivity = false, forceFullSignOut = false
     return;
   }
 
-  const sb = getSupabaseClient();
-  if (sb) {
-    try { await sb.auth.signOut(); } catch { /* ignore */ }
-  }
+  localStorage.setItem(ORBIS_FORCE_PASSWORD_KEY, '1');
   currentAuthUser = null;
   localStorage.removeItem(ORBIS_PIN_LOCKED_KEY);
   sessionStorage.removeItem(ORBIS_TAB_UNLOCKED_KEY);
   localStorage.removeItem(ORBIS_ACTIVITY_KEY);
+
+  const sb = getSupabaseClient();
+  if (sb) {
+    try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+    try { await sb.auth.signOut(); } catch { /* ignore */ }
+  }
+  // Ensure cached Supabase auth tokens cannot survive a forced/inactivity logout
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && /^sb-.*-auth-token/.test(k)) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch { /* ignore */ }
   state.businessMode = null;
   state.activeChequeId = null;
   state.activeSeettuGroupId = null;
@@ -5815,16 +5861,17 @@ function startOrbisInactivityWatcher() {
   ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach((evt) => {
     window.addEventListener(evt, bump, { passive: true });
   });
+  const checkExpiredNow = () => {
+    if (currentAuthUser && $('authGate') && $('authGate').classList.contains('hidden') && isOrbisInactiveExpired()) {
+      logoutOrbisAuth(true);
+    }
+  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && currentAuthUser && $('authGate').classList.contains('hidden') && isOrbisInactiveExpired()) {
-      logoutOrbisAuth(true);
-    }
+    if (document.visibilityState === 'visible') checkExpiredNow();
   });
-  setInterval(() => {
-    if (currentAuthUser && $('authGate').classList.contains('hidden') && isOrbisInactiveExpired()) {
-      logoutOrbisAuth(true);
-    }
-  }, 15000);
+  window.addEventListener('focus', checkExpiredNow);
+  window.addEventListener('pageshow', checkExpiredNow);
+  setInterval(checkExpiredNow, 15000);
 }
 
 function showOrbisFormError(formEl, errEl, msg) {
@@ -5924,7 +5971,8 @@ function initOrbisAuth() {
     try {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      await completeSupabaseUnlock(data.user);
+      localStorage.removeItem(ORBIS_FORCE_PASSWORD_KEY);
+      await completeSupabaseUnlock(data.user, { explicit: true });
     } catch (err) {
       showOrbisFormError(formEl, errEl, err.message || tr('Invalid email or password.', 'ඊමේල් ලිපිනය හෝ මුරපදය වැරදියි.'));
     } finally {
@@ -5960,7 +6008,8 @@ function initOrbisAuth() {
         const res = await sendRegistrationOtp(email, password, name);
         if (res?.session?.user) {
           showToast(tr('Account created!', 'ගිණුම සාදන ලදී!'), 'success');
-          await completeSupabaseUnlock(res.session.user);
+          localStorage.removeItem(ORBIS_FORCE_PASSWORD_KEY);
+          await completeSupabaseUnlock(res.session.user, { explicit: true });
           return;
         }
         pendingSignupOtpEmail = email;
@@ -5989,7 +6038,8 @@ function initOrbisAuth() {
       const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
       if (error) throw error;
       showToast(tr('Email verified & account created!', 'ඊමේල් තහවුරු කර ගිණුම සාදන ලදී!'), 'success');
-      await completeSupabaseUnlock(data.user);
+      localStorage.removeItem(ORBIS_FORCE_PASSWORD_KEY);
+      await completeSupabaseUnlock(data.user, { explicit: true });
     } catch (err) {
       showOrbisFormError(formEl, errEl, err.message || tr('Invalid or expired OTP.', 'OTP අංකය වැරදියි හෝ කල් ඉකුත් වී ඇත.'));
     } finally {
@@ -6141,7 +6191,8 @@ function initOrbisAuth() {
           await logoutOrbisAuth(false, true);
           return;
         }
-        await completeSupabaseUnlock(data.session.user);
+        localStorage.removeItem(ORBIS_FORCE_PASSWORD_KEY);
+        await completeSupabaseUnlock(data.session.user, { explicit: true });
       } finally {
         $('orbisPinSpinner').classList.add('hidden');
         applyOrbisAuthLanguage();
@@ -6229,7 +6280,7 @@ function initPwaInstallSupport() {
       }
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user && !currentAuthUser) {
         // Defer outside onAuthStateChange so supabase-js v2 auth lock is released before DB queries
-        setTimeout(() => completeSupabaseUnlock(session.user), 0);
+        setTimeout(() => handleRestoredSupabaseSession(session.user), 0);
       }
     });
 
@@ -6237,17 +6288,7 @@ function initPwaInstallSupport() {
       const { data } = await sb.auth.getSession();
       const session = data?.session;
       if (session?.user) {
-        const hasPin = !!getUserPinHash(session.user.id);
-        const isLocked = localStorage.getItem(ORBIS_PIN_LOCKED_KEY) === '1';
-        const tabUnlocked = sessionStorage.getItem(ORBIS_TAB_UNLOCKED_KEY) === '1';
-        if (isOrbisInactiveExpired()) {
-          if (hasPin) showQuickPinScreen(session.user, true);
-          else await logoutOrbisAuth(true, true);
-        } else if (hasPin && (isLocked || !tabUnlocked)) {
-          showQuickPinScreen(session.user, false);
-        } else {
-          await completeSupabaseUnlock(session.user);
-        }
+        await handleRestoredSupabaseSession(session.user);
       } else {
         $('authGate').classList.remove('hidden');
         $('businessLauncher').classList.add('hidden');
