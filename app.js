@@ -9,7 +9,9 @@ const state = {
       defaultRatePercent: 3,
       depositReminderTime: '09:00',
       customBanks: [],
-      lang: localStorage.getItem('chequeflow_lang') || 'en'
+      lang: localStorage.getItem('chequeflow_lang') || 'en',
+      seettuLang: localStorage.getItem('chequeflow_lang_seettu') || localStorage.getItem('chequeflow_lang') || 'en',
+      chequeLang: localStorage.getItem('chequeflow_lang_cheques') || 'en'
     },
     customers: [],
     seettuCustomers: [],
@@ -47,8 +49,25 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function getActiveLangKey() {
+  if (state.businessMode === 'seettu') return 'seettuLang';
+  if (state.businessMode === 'cheques') return 'chequeLang';
+  return 'lang';
+}
+
+function getActiveLang() {
+  const s = state.db?.settings || {};
+  if (state.businessMode === 'seettu') {
+    return s.seettuLang || localStorage.getItem('chequeflow_lang_seettu') || s.lang || localStorage.getItem('chequeflow_lang') || 'en';
+  }
+  if (state.businessMode === 'cheques') {
+    return s.chequeLang || localStorage.getItem('chequeflow_lang_cheques') || 'en';
+  }
+  return s.lang || localStorage.getItem('chequeflow_lang') || 'en';
+}
+
 function isSi() {
-  return (state.db?.settings?.lang || localStorage.getItem('chequeflow_lang') || 'en') === 'si';
+  return getActiveLang() === 'si';
 }
 
 function tr(en, si) {
@@ -75,10 +94,18 @@ function applyStaticLanguage() {
 
 async function toggleLanguage() {
   const next = isSi() ? 'en' : 'si';
-  state.db.settings.lang = next;
-  localStorage.setItem('chequeflow_lang', next);
+  const key = getActiveLangKey();
+  state.db.settings[key] = next;
+  const lsKey = key === 'seettuLang'
+    ? 'chequeflow_lang_seettu'
+    : (key === 'chequeLang' ? 'chequeflow_lang_cheques' : 'chequeflow_lang');
+  localStorage.setItem(lsKey, next);
   applyStaticLanguage();
-  renderAll();
+  if (state.businessMode) {
+    renderAll();
+  } else if (currentAuthUser) {
+    showBusinessLauncher();
+  }
   await saveDb();
 }
 
@@ -388,7 +415,9 @@ function normalizeDb(data) {
       defaultRatePercent: Number(data.settings?.defaultRatePercent ?? 3),
       depositReminderTime: data.settings?.depositReminderTime || '09:00',
       customBanks: Array.isArray(data.settings?.customBanks) ? data.settings.customBanks : [],
-      lang: data.settings?.lang || localStorage.getItem('chequeflow_lang') || 'en'
+      lang: data.settings?.lang || localStorage.getItem('chequeflow_lang') || 'en',
+      seettuLang: data.settings?.seettuLang || localStorage.getItem('chequeflow_lang_seettu') || data.settings?.lang || localStorage.getItem('chequeflow_lang') || 'en',
+      chequeLang: data.settings?.chequeLang || localStorage.getItem('chequeflow_lang_cheques') || 'en'
     },
     customers: pdCustomers,
     seettuCustomers,
@@ -2705,6 +2734,8 @@ function bindEvents() {
   $('btnHubLang').addEventListener('click', () => toggleLanguage());
   $('btnHubLogout').addEventListener('click', () => logoutOrbisAuth());
   $('btnTopLogout').addEventListener('click', () => logoutOrbisAuth());
+  if ($('btnInstallAppHub')) $('btnInstallAppHub').addEventListener('click', () => triggerPwaInstall());
+  if ($('btnInstallAppTop')) $('btnInstallAppTop').addEventListener('click', () => triggerPwaInstall());
 
   if ($('btnMobileMenu')) {
     $('btnMobileMenu').addEventListener('click', () => {
@@ -6124,8 +6155,67 @@ function initOrbisAuth() {
   startOrbisInactivityWatcher();
 }
 
+/* ---------------- Desktop / Mobile PWA Install ---------------- */
+let deferredInstallPrompt = null;
+
+function isPwaStandalone() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function syncPwaInstallButtons() {
+  const installed = isPwaStandalone();
+  ['btnInstallAppHub', 'btnInstallAppTop'].forEach((id) => {
+    const btn = $(id);
+    if (!btn) return;
+    btn.classList.toggle('hidden', installed);
+  });
+}
+
+async function triggerPwaInstall() {
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      if (res && res.outcome === 'accepted') {
+        showToast(tr('Installing OmniLanka Hub Desktop App...', 'OmniLanka Hub Desktop App install වෙමින් පවතී...'), 'success');
+      }
+      deferredInstallPrompt = null;
+      syncPwaInstallButtons();
+      return;
+    } catch {
+      // fall through to manual hint
+    }
+  }
+  const msg = tr(
+    'To install: click the ⊕ Install icon in Chrome/Edge address bar, or Menu (⋮) → Cast, save, and share → Install OmniLanka Hub.',
+    'Install කිරීමට: Chrome/Edge address bar එකේ දකුණු පැත්තේ ⊕ Install icon එක click කරන්න, නැතිනම් Menu (⋮) → Cast, save, and share → Install OmniLanka Hub තෝරන්න.'
+  );
+  showToast(msg, 'info');
+}
+
+function initPwaInstallSupport() {
+  syncPwaInstallButtons();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    syncPwaInstallButtons();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    syncPwaInstallButtons();
+    showToast(tr('OmniLanka Hub installed on your device!', 'OmniLanka Hub Desktop App සාර්ථකව Install වුණා!'), 'success');
+  });
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
 /* ---------------- Boot ---------------- */
 (async function init() {
+  initPwaInstallSupport();
   bindEvents();
   initOrbisAuth();
   applyStaticLanguage();

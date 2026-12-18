@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3d6b8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="OmniLanka Hub" />
   <title>OmniLanka Hub — Finance &amp; Business Manager</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -227,6 +234,7 @@
         <span class="today-pill" id="hubTodayDate"></span>
         <button type="button" class="btn btn-outline btn-sm hidden" id="btnHubCustomers" data-si="👥 ගනුදෙනුකරුවන්">👥 Shared Customers</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnHubSettings" data-si="⚙ සැකසුම් සහ උපස්ථ">⚙ Settings &amp; Backup</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnInstallAppHub" data-si="⬇ Desktop App ලෙස Install">⬇ Install App</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnHubLang">🌐 සිංහල</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnHubLogout" data-si="🔒 පිටවන්න">🔒 Lock / Sign Out</button>
       </div>
@@ -338,6 +346,7 @@
 
         <div class="topbar-utility-right">
           <span class="today-pill" id="todayDateLabel"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnInstallAppTop" data-si="⬇ Install App" title="Install as Desktop App">⬇ Install App</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnLangToggle" title="Switch English / සිංහල">🌐 සිංහල</button>
           <button type="button" class="icon-bell-btn" id="btnTopBell" title="View Due Deposits &amp; Alerts">
             <span>🔔</span>
