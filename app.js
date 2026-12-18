@@ -4340,6 +4340,7 @@ function renderSeettuDetail() {
 
   const gs = getSeettuGroupStats(g);
   const rounds = g.rounds || [];
+  const completedRoundsCount = rounds.filter((r) => r.payoutStatus === 'paid').length;
   const maxUnlockedRoundNo = getSeettuMaxUnlockedRoundNo(g);
   if (state.activeSeettuRoundNo > maxUnlockedRoundNo) {
     state.activeSeettuRoundNo = maxUnlockedRoundNo;
@@ -4398,7 +4399,7 @@ function renderSeettuDetail() {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <h3 class="card-title">Select Round</h3>
-              <span class="seettu-count-pill" title="Members paid this round">${paidMembersCount} / ${payingMembersCount} ${tr('Paid', 'ගෙවා ඇත')}</span>
+              <span class="seettu-count-pill" title="${tr('Rounds completed', 'අවසන් කළ වට ගණන')}">${completedRoundsCount} / ${rounds.length}</span>
             </div>
             <p class="card-sub">Click any round to collect member installments or pay the winner</p>
           </div>
