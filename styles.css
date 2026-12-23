@@ -1683,14 +1683,18 @@ input:focus, select:focus {
 .toast.toast-error { background: #f43f5e; }
 
 /* Receipt */
-.receipt-box { border: 1px dashed #cbd5e1; padding: 18px; border-radius: 12px; font-size: 13px; }
-.receipt-head { text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
-.receipt-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
-.receipt-total { border-top: 1px solid #273043; margin-top: 8px; padding-top: 8px; font-weight: 800; font-size: 15px; }
+.receipt-box { border: 1.5px solid #cbd5e1; padding: 20px; border-radius: 14px; font-size: 13px; background: #ffffff; color: #1e293b; }
+.receipt-head { text-align: center; background: linear-gradient(135deg, #1d4466, #3b6e91); color: #ffffff; padding: 14px 16px; border-radius: 10px; margin-bottom: 14px; }
+.receipt-head .receipt-sub { font-size: 11.5px; color: rgba(255, 255, 255, 0.85); display: block; margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+.receipt-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; }
+.receipt-meta-item span { display: block; font-size: 10.5px; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; }
+.receipt-meta-item strong { color: #0f172a; font-size: 12.5px; }
+.receipt-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.receipt-total { border-top: 2px solid #1d4466; margin-top: 8px; padding-top: 10px; font-weight: 800; font-size: 15px; color: #1d4466; }
 .receipt-items-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
-.receipt-items-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; border-bottom: 1px solid #cbd5e1; padding: 5px 4px; }
-.receipt-items-table td { border-bottom: 1px dashed #e2e8f0; padding: 6px 4px; vertical-align: top; }
-.receipt-items-table th.num, .receipt-items-table td.num { text-align: right; white-space: nowrap; }
+.receipt-items-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; background: #f1f5f9; border-bottom: 1.5px solid #cbd5e1; padding: 7px 6px; }
+.receipt-items-table td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: middle; }
+.receipt-items-table th.num, .receipt-items-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .receipt-mode-switch { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .batch-actions-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .batch-queue-box { background: #f0f6fb; border: 1.5px solid #bfd7ea; border-radius: 14px; padding: 12px 14px; }
@@ -1700,13 +1704,62 @@ input:focus, select:focus {
 .batch-item-nums { display: flex; align-items: center; gap: 10px; margin-left: auto; font-variant-numeric: tabular-nums; }
 .batch-totals-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #9dc0db; font-size: 12.5px; }
 
-#modalReceipt .modal { max-width: 520px; }
+#modalReceipt .modal { max-width: 620px; }
 
 @media print {
-  body * { visibility: hidden !important; }
-  #modalReceipt, #modalReceipt * { visibility: visible !important; }
-  #modalReceipt { position: absolute; inset: 0; background: #fff !important; }
-  .no-print { display: none !important; }
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #authGate,
+  #businessLauncher,
+  #appShell,
+  .modal-backdrop:not(#modalReceipt),
+  .toast-container,
+  .no-print {
+    display: none !important;
+  }
+  #modalReceipt {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
+  }
+  #modalReceipt .modal {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+  #modalReceipt .modal-body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  #modalReceipt .receipt-box,
+  #modalReceipt .receipt-box * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }
 
 @media (max-width: 1120px) {
@@ -3242,17 +3295,17 @@ input:focus, select:focus {
     border-radius: 0 0 16px 16px;
   }
 
-  table:not(.matrix-table),
-  table:not(.matrix-table) tbody {
+  table:not(.matrix-table):not(.receipt-items-table),
+  table:not(.matrix-table):not(.receipt-items-table) tbody {
     display: block;
     width: 100%;
   }
 
-  table:not(.matrix-table) thead {
+  table:not(.matrix-table):not(.receipt-items-table) thead {
     display: none;
   }
 
-  table:not(.matrix-table) tbody tr {
+  table:not(.matrix-table):not(.receipt-items-table) tbody tr {
     display: block;
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -3262,7 +3315,7 @@ input:focus, select:focus {
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   }
 
-  table:not(.matrix-table) tbody td {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td {
     display: block;
     position: relative;
     padding: 6px 0 6px 108px;
@@ -3274,7 +3327,7 @@ input:focus, select:focus {
     line-height: 1.38;
   }
 
-  table:not(.matrix-table) tbody td::before {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td::before {
     content: attr(data-label);
     position: absolute;
     left: 0;
@@ -3288,33 +3341,33 @@ input:focus, select:focus {
     white-space: normal;
   }
 
-  table:not(.matrix-table) tbody td.mob-empty-cell {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-empty-cell {
     display: none !important;
   }
 
-  table:not(.matrix-table) tbody td.mob-action-cell {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-action-cell {
     padding: 10px 0 2px 0 !important;
     border-bottom: none !important;
     text-align: right;
   }
 
-  table:not(.matrix-table) tbody td.mob-action-cell::before {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-action-cell::before {
     display: none !important;
   }
 
-  table:not(.matrix-table) tbody td.mob-action-cell .action-group,
-  table:not(.matrix-table) tbody td.mob-action-cell .row-actions-inline {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-action-cell .action-group,
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-action-cell .row-actions-inline {
     width: 100%;
     justify-content: flex-end;
     gap: 6px;
   }
 
-  table:not(.matrix-table) tbody td.mob-action-cell .btn-xs {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td.mob-action-cell .btn-xs {
     padding: 6px 10px;
     font-size: 12px;
   }
 
-  table:not(.matrix-table) tbody td[colspan] {
+  table:not(.matrix-table):not(.receipt-items-table) tbody td[colspan] {
     padding: 18px 8px !important;
     text-align: center !important;
     border-bottom: none !important;

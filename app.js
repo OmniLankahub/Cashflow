@@ -2728,7 +2728,8 @@ function renderReceiptModalBody() {
           <tr>
             <th>Cheque / Bank</th>
             <th>Due Date</th>
-            <th class="num">Amount</th>
+            <th class="num">Face Value</th>
+            <th class="num">Fee</th>
             <th class="num">Cash Paid</th>
           </tr>
         </thead>
@@ -2741,38 +2742,64 @@ function renderReceiptModalBody() {
               </td>
               <td>${esc(x.chequeDate)}</td>
               <td class="num">${fmtMoney(x.amount)}</td>
+              <td class="num">${fmtMoney(x.feeAmount)}</td>
               <td class="num"><strong>${fmtMoney(x.cashGiven)}</strong></td>
             </tr>
           `).join('')}
         </tbody>
       </table>
-      <div class="divider"></div>
       <div class="receipt-row"><span>Total Cheques (${items.length}):</span><strong>${fmtMoney(totalAmount)}</strong></div>
       <div class="receipt-row"><span>Total Discount / Fee:</span><span>- ${fmtMoney(totalFee)}</span></div>
       <div class="receipt-row receipt-total"><span>Total Cash Paid to Customer:</span><span>${fmtMoney(totalCash)}</span></div>
     `
     : `
-      <div class="receipt-row"><span>Cheque Number:</span><strong>#${esc(fmtChequeNo(c.chequeNumber))}</strong></div>
-      <div class="receipt-row"><span>Issuing Bank:</span><span>${esc(c.bank)}${c.branch ? ' (' + esc(c.branch) + ')' : ''}</span></div>
-      <div class="receipt-row"><span>Cheque Date:</span><strong>${esc(c.chequeDate)}</strong></div>
-      <div class="divider"></div>
+      <table class="receipt-items-table">
+        <thead>
+          <tr>
+            <th>Cheque / Bank</th>
+            <th>Due Date</th>
+            <th class="num">Face Value</th>
+            <th class="num">Fee</th>
+            <th class="num">Cash Paid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>#${esc(fmtChequeNo(c.chequeNumber))}</strong><br/>
+              <span class="text-muted">${esc(c.bank)}${c.branch ? ' · ' + esc(c.branch) : ''} (${esc(formatChequeRateLabel(c))})</span>
+            </td>
+            <td>${esc(c.chequeDate)}</td>
+            <td class="num">${fmtMoney(c.amount)}</td>
+            <td class="num">${fmtMoney(c.feeAmount)}</td>
+            <td class="num"><strong>${fmtMoney(c.cashGiven)}</strong></td>
+          </tr>
+        </tbody>
+      </table>
       <div class="receipt-row"><span>Cheque Face Value:</span><strong>${fmtMoney(c.amount)}</strong></div>
       <div class="receipt-row"><span>Discount Fee (${esc(formatChequeRateLabel(c))}):</span><span>- ${fmtMoney(c.feeAmount)}</span></div>
       <div class="receipt-row receipt-total"><span>Cash Paid to Customer:</span><span>${fmtMoney(c.cashGiven)}</span></div>
       ${c.notes ? `<div class="mt-8 text-muted" style="font-size:12px;">Notes: ${esc(c.notes)}</div>` : ''}
     `;
 
+  const custSlug = (cust?.name || 'Customer').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+  ctx.filename = isMulti
+    ? `Receipt-${custSlug}-${items.length}-Cheques-${c.dealDate}.pdf`
+    : `Receipt-${custSlug}-${fmtChequeNo(c.chequeNumber)}-${c.dealDate}.pdf`;
+  ctx.cachedPdf = null;
+
   $('receiptContent').innerHTML = `
     ${toggleHtml}
-    <div class="receipt-box">
+    <div class="receipt-box" id="receiptPdfSheet">
       <div class="receipt-head">
-        <strong style="font-size:16px;">${esc(state.db.settings.businessName)}</strong><br/>
-        <span class="text-muted">${isMulti ? `Combined PD Cheque Receipt (${items.length} Cheques)` : 'PD Cheque Cash Advance Receipt'}</span>
+        <strong style="font-size:17px;letter-spacing:0.04em;">${esc(state.db.settings.businessName)}</strong>
+        <span class="receipt-sub">${isMulti ? `Combined PD Cheque Receipt (${items.length} Cheques)` : 'Official PD Cheque Cash Advance Receipt'}</span>
       </div>
-      <div class="receipt-row"><span>Deal Date:</span><strong>${esc(c.dealDate)}</strong></div>
-      <div class="receipt-row"><span>Customer:</span><strong>${esc(cust?.name || '')}</strong></div>
-      <div class="receipt-row"><span>Phone:</span><span>${esc(cust?.phone || '')}</span></div>
-      ${isMulti ? `<div class="divider"></div>` : ''}
+      <div class="receipt-meta-grid">
+        <div class="receipt-meta-item"><span>Deal Date</span><strong>${esc(c.dealDate)}</strong></div>
+        <div class="receipt-meta-item"><span>Customer</span><strong>${esc(cust?.name || '')}</strong></div>
+        <div class="receipt-meta-item"><span>Mobile / WA</span><strong>${esc(cust?.phone || '—')}</strong></div>
+      </div>
       ${detailsHtml}
     </div>
   `;
@@ -2790,6 +2817,8 @@ function renderReceiptModalBody() {
   lines.push(`Total Face Value: ${fmtMoney(totalAmount)}`);
   lines.push(`Total Discount Fee: ${fmtMoney(totalFee)}`);
   lines.push(`*Total Cash Paid: ${fmtMoney(totalCash)}*`);
+  lines.push('');
+  lines.push(`📎 Receipt PDF: ${ctx.filename}`);
   ctx.waText = lines.join('\n');
 
   if ($('btnReceiptSingleMode')) {
@@ -2803,6 +2832,117 @@ function renderReceiptModalBody() {
       ctx.showBatch = true;
       renderReceiptModalBody();
     };
+  }
+}
+
+function triggerReceiptDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function buildReceiptPdfAsset() {
+  const ctx = state.receiptContext;
+  const sheet = $('receiptPdfSheet');
+  if (!ctx || !sheet || !window.html2pdf) return null;
+  if (ctx.cachedPdf && ctx.cachedPdf.filename === ctx.filename) {
+    return ctx.cachedPdf;
+  }
+
+  const clone = sheet.cloneNode(true);
+  clone.style.width = '100%';
+  clone.style.maxWidth = 'none';
+  clone.style.margin = '0';
+  clone.style.boxShadow = 'none';
+
+  const blob = await window.html2pdf()
+    .set({
+      margin: [10, 10, 10, 10],
+      filename: ctx.filename,
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const ov = clonedDoc.querySelector('.html2pdf__overlay');
+          if (ov) ov.style.opacity = '1';
+        }
+      },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    })
+    .from(clone)
+    .outputPdf('blob');
+
+  const file = new File([blob], ctx.filename, { type: 'application/pdf' });
+  ctx.cachedPdf = { blob, file, filename: ctx.filename };
+  return ctx.cachedPdf;
+}
+
+async function handleDownloadReceiptPdf() {
+  const btn = $('btnDownloadReceiptPdf');
+  if (btn) btn.disabled = true;
+  try {
+    const asset = await buildReceiptPdfAsset();
+    if (!asset) {
+      window.print();
+      return;
+    }
+    triggerReceiptDownload(asset.blob, asset.filename);
+    showToast(`PDF downloaded (${asset.filename})`, 'success');
+  } catch {
+    window.print();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleWhatsAppReceiptPdf() {
+  const ctx = state.receiptContext;
+  if (!ctx) return;
+  const btn = $('btnWaReceipt');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Preparing PDF...';
+  }
+  try {
+    const asset = await buildReceiptPdfAsset();
+    if (asset && navigator.canShare && navigator.canShare({ files: [asset.file] })) {
+      try {
+        await navigator.share({
+          title: `${state.db.settings.businessName} Receipt`,
+          text: ctx.waText,
+          files: [asset.file]
+        });
+        showToast('Receipt PDF shared!', 'success');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (asset) {
+      triggerReceiptDownload(asset.blob, asset.filename);
+    }
+    openWhatsAppUrl(ctx.waPhone, ctx.waText);
+    showToast(
+      asset
+        ? `PDF downloaded (${asset.filename}) — attach it in the WhatsApp chat that opened!`
+        : 'Opening WhatsApp with receipt summary.',
+      'info'
+    );
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💬 WhatsApp PDF';
+    }
   }
 }
 
@@ -2826,7 +2966,9 @@ function openReceiptModal(chequeId, preferBatch = true) {
     groupCheques,
     showBatch: preferBatch && groupCheques.length > 1,
     waText: '',
-    waPhone: cust?.phone || ''
+    waPhone: cust?.phone || '',
+    filename: '',
+    cachedPdf: null
   };
   renderReceiptModalBody();
   openModal('modalReceipt');
@@ -3423,14 +3565,24 @@ function bindEvents() {
     renderAll();
   });
 
-  // Print & WhatsApp receipt
-  $('btnPrintReceipt').addEventListener('click', () => window.print());
+  // Print, Download PDF & WhatsApp PDF receipt
+  $('btnPrintReceipt').addEventListener('click', () => {
+    const prev = document.title;
+    if (state.receiptContext?.filename) {
+      document.title = state.receiptContext.filename.replace(/\.pdf$/i, '');
+      const restore = () => {
+        document.title = prev;
+        window.removeEventListener('afterprint', restore);
+      };
+      window.addEventListener('afterprint', restore);
+    }
+    window.print();
+  });
+  if ($('btnDownloadReceiptPdf')) {
+    $('btnDownloadReceiptPdf').addEventListener('click', handleDownloadReceiptPdf);
+  }
   if ($('btnWaReceipt')) {
-    $('btnWaReceipt').addEventListener('click', () => {
-      const ctx = state.receiptContext;
-      if (!ctx || !ctx.waText) return;
-      openWhatsAppUrl(ctx.waPhone, ctx.waText);
-    });
+    $('btnWaReceipt').addEventListener('click', handleWhatsAppReceiptPdf);
   }
   if ($('btnDeleteCustomerModal')) {
     $('btnDeleteCustomerModal').addEventListener('click', async () => {

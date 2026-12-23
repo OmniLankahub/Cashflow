@@ -1104,8 +1104,9 @@
       <div class="modal-body" id="receiptContent"></div>
       <div class="modal-footer no-print">
         <button type="button" class="btn btn-ghost" data-close="modalReceipt">Close</button>
-        <button type="button" class="btn btn-wa" id="btnWaReceipt">💬 WhatsApp Receipt</button>
-        <button type="button" class="btn btn-primary" id="btnPrintReceipt">🖨 Print Receipt</button>
+        <button type="button" class="btn btn-outline" id="btnDownloadReceiptPdf">↓ Download PDF</button>
+        <button type="button" class="btn btn-wa" id="btnWaReceipt">💬 WhatsApp PDF</button>
+        <button type="button" class="btn btn-primary" id="btnPrintReceipt">🖨 Print</button>
       </div>
     </div>
   </div>
@@ -1411,6 +1412,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
